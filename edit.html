@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>edit her world ✏️</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✏️</text></svg>" />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<style>
+  .edit-wrap{max-width:760px;margin:0 auto;padding:90px 20px 70px;position:relative;z-index:1}
+  .edit-wrap h1{font-family:Fredoka;font-size:38px;text-align:center}
+  .edit-card{margin-top:22px}
+  .edit-card form{display:flex;flex-direction:column;gap:11px;margin-top:10px}
+  .edit-card .row{display:flex;gap:10px;flex-wrap:wrap}
+  .edit-card .row>*{flex:1;min-width:140px}
+  .edit-note{text-align:center;font-size:20px;color:var(--ink-soft);margin-top:6px}
+  .edit-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:26px 0 8px}
+  .danger{background:#ffe3e3!important}
+  .saved-msg{text-align:center;font-family:Caveat;font-size:24px;color:var(--pink);min-height:32px}
+  #lockCard{max-width:420px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="edit-wrap">
+  <h1>✏️ her little editor</h1>
+  <p class="hand edit-note">post from your phone — no code, promise ♡</p>
+
+  <!-- lock screen -->
+  <article class="card edit-card" id="lockCard">
+    <span class="tape tape-pink"></span>
+    <h3 class="card-title">🔒 who goes there?</h3>
+    <form id="lockForm">
+      <div class="field"><label for="pw">password</label>
+      <input id="pw" type="password" placeholder="type the password…" autocomplete="current-password" /></div>
+      <button class="btn btn-pink" type="submit">come in 🎀</button>
+      <p class="hand note" id="lockMsg"></p>
+    </form>
+    <p class="small-text" style="margin-top:8px">Demo password: <code>mimi123</code> — change it in edit.js (this lock is a cute deterrent, not bank security!)</p>
+  </article>
+
+  <!-- editor (hidden until unlocked) -->
+  <div id="editor" style="display:none">
+
+    <article class="card edit-card">
+      <span class="tape tape-mint"></span>
+      <h3 class="card-title">♡ profile bits</h3>
+      <form id="profileForm">
+        <div class="row">
+          <div class="field"><label>name / nickname</label><input id="f-name" /></div>
+          <div class="field"><label>mood today</label><input id="f-mood" /></div>
+        </div>
+        <div class="field"><label>tagline (the line under her name)</label><input id="f-tagline" /></div>
+        <div class="row">
+          <div class="field"><label>location</label><input id="f-location" /></div>
+          <div class="field"><label>birthday text</label><input id="f-birthday" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>birthday countdown date</label><input id="f-birthdayISO" type="date" /></div>
+          <div class="field"><label>anniversary countdown date</label><input id="f-anniversaryISO" type="date" /></div>
+        </div>
+        <button class="btn btn-pink small" type="submit">save profile ♡</button>
+      </form>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-yellow"></span>
+      <h3 class="card-title">📓 new journal post</h3>
+      <form id="postForm">
+        <div class="field"><label>title</label><input id="p-title" required maxlength="90" placeholder="e.g. best sunday ever" /></div>
+        <div class="row">
+          <div class="field"><label>mood</label><input id="p-mood" maxlength="24" placeholder="cozy ☕" /></div>
+          <div class="field"><label>tags (comma separated)</label><input id="p-tags" maxlength="60" placeholder="cats, weekend" /></div>
+        </div>
+        <div class="field"><label>photo URL or images/name.jpg</label><input id="p-img" placeholder="https://… (optional)" /></div>
+        <div class="field"><label>short preview</label><input id="p-excerpt" maxlength="160" /></div>
+        <div class="field"><label>the post itself</label><textarea id="p-body" rows="4" required></textarea></div>
+        <button class="btn btn-pink small" type="submit">pin to journal 📌</button>
+      </form>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-lav"></span>
+      <h3 class="card-title">🐱 new cat</h3>
+      <form id="catForm">
+        <div class="row">
+          <div class="field"><label>name</label><input id="c-name" required maxlength="24" /></div>
+          <div class="field"><label>nickname / title</label><input id="c-title" maxlength="30" placeholder="the tiny menace" /></div>
+        </div>
+        <div class="field"><label>photo URL or images/name.jpg</label><input id="c-img" placeholder="https://…" /></div>
+        <div class="field"><label>mini biography</label><textarea id="c-bio" rows="3"></textarea></div>
+        <button class="btn btn-pink small" type="submit">add cat 🐾</button>
+      </form>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-pink"></span>
+      <h3 class="card-title">🧶 new project / book / purchase</h3>
+      <form id="quickForm">
+        <div class="row">
+          <div class="field"><label>add to…</label>
+            <select id="q-kind"><option value="projects">crochet project</option><option value="books">book</option><option value="shopping">shopping</option><option value="watching">watching</option><option value="trips">✈️ travel place</option><option value="clothing">👗 clothing item</option><option value="gymwin">💪 gym win</option></select></div>
+          <div class="field"><label>title / name</label><input id="q-title" required maxlength="80" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>details (author / price / yarn…)</label><input id="q-detail" maxlength="80" /></div>
+          <div class="field"><label>photo URL (optional)</label><input id="q-img" placeholder="https://…" /></div>
+        </div>
+        <div class="field"><label>a little note</label><textarea id="q-note" rows="2"></textarea></div>
+        <button class="btn btn-pink small" type="submit">add it ✿</button>
+      </form>
+    </article>
+
+    <div class="edit-actions">
+      <button class="btn btn-pink" id="downloadBtn" type="button">⬇ download updated data.js</button>
+      <a class="btn btn-ghost" href="index.html">view the site ♡</a>
+      <button class="btn btn-ghost danger" id="resetBtn" type="button">reset to original</button>
+    </div>
+    <p class="saved-msg" id="savedMsg"></p>
+    <p class="edit-note hand">“Save” keeps changes in this browser. “Download data.js” gives you the file to replace the old one — then changes are permanent everywhere. ♡</p>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="edit.js"></script>
+</body>
+</html>

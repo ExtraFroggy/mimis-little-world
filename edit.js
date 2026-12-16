@@ -1,0 +1,132 @@
+/* ============================================================
+   Her little editor — add posts/cats/projects from a phone.
+   NOTE: this password is a cute deterrent only (client-side).
+   For real security, put the site behind a host login later.
+   ============================================================ */
+const EDIT_PASSWORD = "mimi123"; // ← change me!
+
+let D = window.SITE_DATA;
+try {
+  const o = localStorage.getItem("mimi-site-data-override-v1");
+  if(o) D = JSON.parse(o);
+} catch(e){}
+
+const $ = id => document.getElementById(id);
+const save = () => { try{ localStorage.setItem("mimi-site-data-override-v1", JSON.stringify(D)); }catch(e){} };
+const say = msg => { $("savedMsg").textContent = msg; };
+
+function fillProfile(){
+  $("f-name").value = D.profile.name || "";
+  $("f-mood").value = D.profile.moodToday || "";
+  $("f-tagline").value = D.profile.tagline || "";
+  $("f-location").value = D.profile.location || "";
+  $("f-birthday").value = D.profile.birthday || "";
+  $("f-birthdayISO").value = D.profile.birthdayISO || "";
+  $("f-anniversaryISO").value = D.profile.anniversaryISO || "";
+}
+
+$("lockForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if($("pw").value === EDIT_PASSWORD){
+    $("lockCard").style.display = "none";
+    $("editor").style.display = "";
+    sessionStorage.setItem("mimi-edit-ok", "1");
+    fillProfile();
+    say("welcome in! ♡ everything you save shows on the site instantly (in this browser)");
+  } else {
+    $("lockMsg").textContent = "wrong password — hint: it's the demo one below ♡";
+  }
+});
+if(sessionStorage.getItem("mimi-edit-ok") === "1"){
+  $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile();
+}
+
+$("profileForm").addEventListener("submit", e => {
+  e.preventDefault();
+  D.profile.name = $("f-name").value.trim() || D.profile.name;
+  D.profile.moodToday = $("f-mood").value.trim();
+  D.profile.tagline = $("f-tagline").value.trim();
+  D.profile.location = $("f-location").value.trim();
+  D.profile.birthday = $("f-birthday").value.trim();
+  D.profile.birthdayISO = $("f-birthdayISO").value;
+  D.profile.anniversaryISO = $("f-anniversaryISO").value;
+  save(); say("profile saved ♡ refresh the main site to see it!");
+});
+
+$("postForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const body = $("p-body").value.trim();
+  const excerpt = $("p-excerpt").value.trim() || body.slice(0, 120) + (body.length > 120 ? "…" : "");
+  D.posts.unshift({
+    date: new Date().toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }),
+    title: $("p-title").value.trim(),
+    mood: $("p-mood").value.trim() || "happy ♡",
+    excerpt, body,
+    img: $("p-img").value.trim() || undefined,
+    tags: $("p-tags").value.split(",").map(t => t.trim()).filter(Boolean),
+  });
+  save(); e.target.reset(); say("journal post pinned! 📌 go look at the site ♡");
+});
+
+$("catForm").addEventListener("submit", e => {
+  e.preventDefault();
+  D.cats.push({
+    name: $("c-name").value.trim(),
+    title: $("c-title").value.trim() || "the newest boss",
+    emoji: "🐱",
+    img: $("c-img").value.trim() || D.cats[0].img,
+    breed: "Certified cutie (domestic)",
+    age: "new here!",
+    personality: ["new", "mysterious"],
+    bio: $("c-bio").value.trim() || "A brand new bundle of chaos. Biography pending.",
+    loves: ["to be filled in"], hates: ["being ignored"],
+    funFact: "Just joined the website. History will be written.",
+    birthISO: "", camUrl: "", destroyed: [], color: "#ffb6d9",
+  });
+  save(); e.target.reset(); say("cat added! 🐱 the website is theirs now");
+});
+
+$("quickForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const kind = $("q-kind").value, title = $("q-title").value.trim(),
+        detail = $("q-detail").value.trim(), img = $("q-img").value.trim(), note = $("q-note").value.trim();
+  if(kind === "projects"){
+    D.projects.unshift({ title, type:"crochet", status:"wip", progress: 5, img: img || D.projects[0].img,
+      desc: note, yarn: detail || "mystery yarn", time: "just started", difficulty: "♡♡ medium" });
+  } else if(kind === "books"){
+    D.books.unshift({ title, author: detail || "unknown author", status:"want", rating: 0,
+      note: note || "just added to the pile!", emoji:"📖", color:"#ffb6d9" });
+  } else if(kind === "shopping"){
+    D.shopping.unshift({ name: title, shop: detail || "somewhere lovely", price: detail ? "" : "?", status:"bought",
+      emoji:"🛍️", img: img || undefined, note: note || "no regrets.", tags:["haul"] });
+    if(D.shopping[0].price === "?") D.shopping[0].price = "cute price";
+  } else if(kind === "watching"){
+    D.watching.unshift({ title, type: detail || "Show", status:"want", rating: 0,
+      note: note || "on the list!", emoji:"🍿" });
+  } else if(kind === "trips"){
+    D.travels.trips.unshift({ place: title, country: detail || "somewhere lovely", when: "just added",
+      emoji: "✈️", status: "wishlist", img: img || D.travels.trips[0].img, rating: 0,
+      highlight: note || "new adventure loading…", tags: ["dream"], wouldReturn: true });
+  } else if(kind === "clothing"){
+    D.clothing.wardrobe.unshift({ name: title, category: detail || "fashion", emoji: "👗",
+      status: "wishlist", price: "?", note: note || "new wardrobe dream!", tags: ["fashion"] });
+  } else if(kind === "gymwin"){
+    D.gym.wins.unshift(title + (note ? " — " + note : ""));
+  }
+  save(); e.target.reset(); say("added! ✿ check the site");
+});
+
+$("downloadBtn").addEventListener("click", () => {
+  const code = "/* Updated from her little editor ✿ — replace your old data.js with this file! */\nwindow.SITE_DATA = " + JSON.stringify(D, null, 2) + ";\n";
+  const blob = new Blob([code], { type: "text/javascript" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "data.js";
+  document.body.appendChild(a); a.click(); a.remove();
+  say("downloaded! replace data.js next to index.html with this file ♡");
+});
+
+$("resetBtn").addEventListener("click", () => {
+  if(!confirm("Reset to the original data.js content? Browser edits will be lost.")) return;
+  try{ localStorage.removeItem("mimi-site-data-override-v1"); }catch(e){}
+  location.reload();
+});
