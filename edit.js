@@ -12,6 +12,8 @@ try {
 } catch(e){}
 
 const $ = id => document.getElementById(id);
+// match the site's pink/purple theme choice
+try { if(JSON.parse(localStorage.getItem("mimi-theme-v1") || '""') === "lavender") document.body.dataset.theme = "lavender"; } catch(e){}
 const save = () => { try{ localStorage.setItem("mimi-site-data-override-v1", JSON.stringify(D)); }catch(e){} };
 const say = msg => { $("savedMsg").textContent = msg; };
 

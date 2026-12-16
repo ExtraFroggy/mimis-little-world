@@ -691,7 +691,7 @@ window.SITE_DATA = {
       },
       {
         place: "Prague", country: "Czechia", when: "dream trip", emoji: "🏰", status: "dream", region: "Europe",
-        img: "https://images.unsplash.com/photo-1541849546-3ee1a2b60f68?auto=format&fit=crop&w=800&q=80",
+        img: "https://images.unsplash.com/photo-1519677100203-a0e668c92439?auto=format&fit=crop&w=800&q=80",
         rating: 0, highlight: "A fairytale skyline, trdelník steam in cold air, and the prettiest astronomical clock. Storybook Europe.", tags: ["fairytale", "winter"], wouldReturn: true, lat: 50.0755, lon: 14.4378,
         tip: "Charles Bridge at sunrise, before everyone else.",
       },

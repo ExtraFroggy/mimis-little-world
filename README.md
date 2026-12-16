@@ -52,7 +52,8 @@ type her real name/nickname. The title, hero and footer update automatically.
 
 | File | What it is | Edit it? |
 |---|---|---|
-| `index.html` | Page structure | Rarely needed |
+| `index.html` + `cats.html`, `travels.html`, … | One page per section (v0.2+) | Rarely needed |
+| `edit.html` / `edit.js` | Phone-friendly editor (password `mimi123`) | Change password here |
 | `style.css` | All the cutesy styling | Only if you want new colours |
 | `data.js` | **All content** (cats, posts, projects…) | **Yes — this one!** |
 | `script.js` | Renders content + interactions | No need to touch |
@@ -83,9 +84,10 @@ Fonts (Google Fonts, loaded in `index.html`):
 
 ## 🎉 Level 2 features (added!)
 
-- **Themes** (top-right buttons): Strawberry 🌸 · Lavender 💜 · Matcha 🍵 ·
-  Midnight Cute 🌙 · Halloween 🎃 · Christmas 🎄 — saved per visitor,
-  auto-suggested by season. Edit colours via CSS `[data-theme=...]` blocks.
+- **Themes** (top-right buttons): Strawberry Milk 🌸 (pink, default) ·
+  Lavender Dream 💜 (purple) — saved per visitor. Since v0.2 these are the
+  only two themes; edit their colours via the `:root` block (pink) and
+  `body[data-theme="lavender"]` block in `style.css`.
 - **Pet-the-cat game**: pet buttons on cat cards + inside the biography modal;
   counters & ranks save in the browser.
 - **Crochet tools**: row/stitch/repeat counter (per project), yarn stash

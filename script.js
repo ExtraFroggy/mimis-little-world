@@ -219,7 +219,7 @@ function renderJournalTags(){
 function openPost(i){
   const p = D.posts[i];
   const img = $("#postModalImg");
-  img.src = p.img || ""; img.style.display = p.img ? "" : "none";
+  img.src = p.img || ""; img.alt = p.title || ""; img.style.display = p.img ? "" : "none";
   $("#postModalDate").textContent = p.date;
   $("#postModalMood").textContent = p.mood;
   $("#postModalTitle").textContent = p.title;
@@ -698,6 +698,7 @@ let quizAnswers = {};
 function renderQuiz(){
   const box = $("#quizBox"); if(!box) return;
   quizAnswers = {};
+  const scoreEl = $("#quizScore"); if(scoreEl) scoreEl.textContent = "";
   box.innerHTML = (D.quiz||[]).map((q,qi) => `
     <p class="quiz-q">${qi+1}. ${esc(q.q)}</p>
     <div class="quiz-opts">${q.options.map((o,oi) =>
@@ -838,9 +839,6 @@ function initShopShare(){
     try { await navigator.clipboard.writeText(url); $("#shareDone").textContent = "link copied! 🔗"; }
     catch(e){ $("#shareDone").textContent = url; }
   });
-  if(location.hash === "#shopping-wishlist"){
-    setTimeout(() => { const b = $('[data-filter="wishlist"]', $("#shopFilters")); if(b) b.click(); }, 300);
-  }
 }
 
 /* --- Diet: recipe modal + weekly planner + grocery list --- */
@@ -1012,7 +1010,6 @@ function initMusic(){
     if(audioCtx.state === "suspended") audioCtx.resume();
     musicOn = !musicOn;
     btn.classList.toggle("playing", musicOn);
-    btn.textContent = musicOn ? "🎵" : "🎵";
     if(musicOn){
       const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]; // soft pentatonic-ish loop
       let step = 0;
@@ -1283,6 +1280,11 @@ function renderGym(){
     if(dates.includes(tk)){ $("#logNote").textContent = "already logged today — strong girl behaviour 💪"; confettiBurst(e.clientX, e.clientY); return; }
     dates.push(tk); storeSet("mimi-gym-dates-v1", dates);
     week.count++; week.days[tk] = true; storeSet("mimi-gym-week-v2", week);
+    // keep the weekly split in sync: tick today's weekday automatically
+    const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const sched = storeGet("mimi-gym-sched-v2", {});
+    sched[wk] = sched[wk] || {}; sched[wk][dayNames[new Date().getDay()]] = true;
+    storeSet("mimi-gym-sched-v2", sched);
     paintWeek(); renderGymSchedule();
     $("#logNote").textContent = ["session logged! future you says thanks ♡","strong girl era: active 🔥","that’s another one in the bank 💪"][Math.floor(Math.random()*3)];
     confettiBurst(e.clientX, e.clientY);
@@ -1300,6 +1302,9 @@ function renderGym(){
       all[key] = all[key] || {};
       all[key][b.dataset.gymday] = !all[key][b.dataset.gymday];
       storeSet("mimi-gym-sched-v2", all);
+      // weekly session counter follows the split ticks
+      week.count = Object.values(all[key]).filter(Boolean).length;
+      storeSet("mimi-gym-week-v2", week); paintWeek();
       if(all[key][b.dataset.gymday]) confettiBurst(e.clientX, e.clientY);
       renderGymSchedule();
     }));
@@ -1336,18 +1341,10 @@ function renderGym(){
 }
 
 /* --- Apartment --- */
-let currentRoom = null;
 function renderApartment(){
   const A = D.apartment; if(!A) return;
   $("#apartmentIntro").textContent = A.intro;
-  const avg = Math.round(A.rooms.reduce((a,r)=>a+r.progress,0) / A.rooms.length);
-  const wishLeft = A.rooms.flatMap(r => r.wishlist).filter(w => !w.got).length;
-  $("#apartmentChips").innerHTML = [
-    `<span class="hero-chip">📍 ${esc(A.movedIn)}</span>`,
-    `<span class="hero-chip"><b>${A.rooms.length}</b> rooms</span>`,
-    `<span class="hero-chip">overall progress: <b>${avg}%</b></span>`,
-    `<span class="hero-chip"><b>${wishLeft}</b> wishlist wishes left 💭</span>`,
-  ].join("");
+  renderApartmentChipsOnly();
   $("#roomTabs").innerHTML = A.rooms.map(r =>
     `<button type="button" class="chip" data-room="${esc(r.id)}">${r.emoji} ${esc(r.name)} · ${r.progress}%</button>`).join("");
   $$("[data-room]").forEach(b => b.addEventListener("click", () => renderRoom(b.dataset.room)));
@@ -1355,7 +1352,6 @@ function renderApartment(){
 }
 function renderRoom(id){
   const A = D.apartment; const r = A.rooms.find(x => x.id === id) || A.rooms[0];
-  currentRoom = r.id;
   $$("[data-room]").forEach(b => b.classList.toggle("active", b.dataset.room === r.id));
   const statusTxt = { done:"finished ♡", wip:"work in progress 🛠️", dream:"dreaming 💭" };
   const todoState = storeGet("mimi-room-todo-v2", {});
@@ -1431,11 +1427,12 @@ function renderRoom(id){
 }
 function renderApartmentChipsOnly(){
   const A = D.apartment; if(!A) return;
-  const wishLeft = A.rooms.flatMap(r => r.wishlist).filter(w => {
-    const st = storeGet("mimi-room-wish-v2", {});
-    const k = r.id + "|" + w.item;
-    return !(k in st ? st[k] : w.got);
-  }).length;
+  const wishState = storeGet("mimi-room-wish-v2", {});
+  const wishLeft = A.rooms.reduce((acc, r) =>
+    acc + r.wishlist.filter(w => {
+      const k = r.id + "|" + w.item;
+      return !(k in wishState ? wishState[k] : w.got);
+    }).length, 0);
   const chips = $("#apartmentChips"); if(!chips) return;
   const avg = Math.round(A.rooms.reduce((a,r)=>a+r.progress,0) / A.rooms.length);
   chips.innerHTML = [
@@ -1488,7 +1485,10 @@ function renderFridge(){
     st[b.dataset.low] = !st[b.dataset.low]; storeSet("mimi-runninglow-v2", st); renderFridge();
   }));
 
-  $("#pantryAddForm").addEventListener("submit", e => {
+  const pantryForm = $("#pantryAddForm");
+  if(pantryForm?.dataset.bound) return; // renderFridge() re-runs — bind the form only once
+  if(pantryForm) pantryForm.dataset.bound = "1";
+  pantryForm?.addEventListener("submit", e => {
     e.preventDefault();
     const name = $("#pantryAddName").value.trim(); if(!name) return;
     if($("#pantryAddWhere").value === "fridge"){
@@ -1535,7 +1535,7 @@ function renderCuteMap(region){
   const pins = trips.map(t => {
     const x = Math.max(3, Math.min(97, (t.lon - b.lonMin) / (b.lonMax - b.lonMin) * 100));
     const y = Math.max(6, Math.min(94, (b.latMax - t.lat) / (b.latMax - b.latMin) * 100));
-    return `<button type="button" class="map-pin pin-${t.status}" data-pin="${esc(t.place)}" style="left:${x}%;top:${y}%" title="${esc(t.place)}, ${esc(t.country)} — ${esc(t.status)}">${esc(t.emoji)}</button>`;
+    return `<button type="button" class="map-pin pin-${t.status}" data-pin="${esc(t.place)}" style="left:${x}%;top:${y}%" title="${esc(t.place)}, ${esc(t.country)} — ${esc(t.status)}" aria-label="Show ${esc(t.place)} on the map">${esc(t.emoji)}</button>`;
   }).join("");
   const regionEmoji = { Europe:"🗼", Asia:"🌸", Africa:"🦒", World:"🌍" };
   wrap.innerHTML = `
@@ -1639,7 +1639,7 @@ if(has("galleryGrid")){ renderGallery(); renderGalleryFilters(); }
 if(has("memoryGrid")) renderMemoryMap();
 if(has("timeline")) renderGetToKnow();
 if(has("lettersGrid")) renderForever();
-if(has("jarVisual") || has("jarDraw")) initJar();
+if(has("jarDraw")) initJar();
 if(has("counterProject")) initCraftTools();
 if(has("shareWishlist")) initShopShare();
 initMascot();
