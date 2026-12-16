@@ -169,6 +169,35 @@ create policy "public update" on public.guestbook for update using (true);
    (Free tier is plenty for a personal site. The anon key is designed to be
    public; the policies above are what protect the table.)
 
+## 🆕 v0.2 — separate pages, pink/purple themes, travels & clothing boards
+
+The site is now **multi-page**: `index.html` is an introduction (hero + about +
+get-to-know-me + explore hub), and every section has its own page:
+
+`cats.html` · `journal.html` · `crafts.html` · `hobbies.html` · `watching.html` ·
+`books.html` · `shopping.html` · `clothing.html` · `routine.html` · `diet.html` ·
+`gym.html` · `apartment.html` · `fridge.html` · `gallery.html` · `travels.html` ·
+`forever.html` · `guestbook.html` · `edit.html`
+
+All pages share `data.js` / `script.js` / `style.css`; `script.js` only renders
+the sections that exist on the current page. Content still edits in one place:
+`data.js`.
+
+- **Themes 🌸💜** — only Strawberry Milk (pink) and Lavender Dream (purple)
+  remain; the switcher lives in the nav on every page.
+- **Travels ✈️** (`travels.html`) — trips now carry a `region`
+  (`Europe` / `Asia` / `Africa`). Europe comes first (she's travelled there
+  most: Paris, Rome, Barcelona, Amsterdam…) with Asia & Africa tabs.
+  The **cutesy map** projects real lat/lon pins onto a pastel dotted map per
+  region — tap a pin (or a card) to open the real map + her tip.
+- **Clothing 👗** (`clothing.html`) — dedicated page with **inspo boards**
+  (outfit photo + piece-by-piece breakdown with shop links and
+  found/sold-out/alternative/hunting status, `clothing.inspoBoards`), a
+  **mood board** collage (`clothing.moodBoard`), and the wardrobe/wishlist grid.
+
+Version history: **v0.1.0** = single-page release (git tag `v0.1.0`),
+**v0.2** = this multi-page restructure (branch `v0.2-pages-themes-travels-clothing`).
+
 ## 🚀 Putting it online
 
 Drag this folder onto [Netlify Drop](https://app.netlify.com/drop) (or Vercel /

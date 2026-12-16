@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Watching 🍿 — Mimi's Little World</title>
+<meta name="description" content="A whimsy, cutesy personal scrapbook: cats, crochet, books, skincare, food & everyday magic." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Mimi's Little World ✿" />
+<meta property="og:description" content="Cats, crochet, books, skincare, yummy food & everyday magic — come and say hi! 🎀" />
+<meta property="og:image" content="og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#ffc7dd" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎀</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="floaties" aria-hidden="true">
+  <span style="--x:6%;--d:11s;--dl:0s">🎀</span>
+  <span style="--x:92%;--d:14s;--dl:2s">✿</span>
+  <span style="--x:85%;--d:12s;--dl:4s">🧸</span>
+  <span style="--x:3%;--d:16s;--dl:1s">🌸</span>
+  <span style="--x:50%;--d:13s;--dl:3s">⭐</span>
+</div>
+<header class="nav">
+  <a href="index.html" class="brand"><span class="brand-bow">🎀</span><span id="brandName">Mimi</span><span class="brand-hand">welcome in!</span></a>
+  <nav class="nav-links" id="navLinks">
+    <a href="index.html">home 🎀</a>
+    <a href="cats.html">cats</a>
+    <a href="journal.html">journal</a>
+    <a href="crafts.html">crochet</a>
+    <a href="hobbies.html">hobbies 🛼</a>
+    <a href="watching.html">watching</a>
+    <a href="books.html">books</a>
+    <a href="shopping.html">shopping</a>
+    <a href="clothing.html">clothes 👗</a>
+    <a href="routine.html">face routine</a>
+    <a href="diet.html">yums</a>
+    <a href="gym.html">gym 💪</a>
+    <a href="apartment.html">home 🏠</a>
+    <a href="fridge.html">fridge 🧲</a>
+    <a href="gallery.html">photos</a>
+    <a href="travels.html">travels ✈️</a>
+    <a href="forever.html">forever 💌</a>
+    <a href="guestbook.html">guestbook</a>
+    <a href="edit.html">✏️ edit</a>
+  </nav>
+  <div class="theme-switcher" id="themeSwitcher" aria-label="Choose a theme (pink or purple)">
+    <button data-theme-val="strawberry" title="Strawberry Milk 🌸 (pink)" aria-label="Pink Strawberry Milk theme">🌸</button>
+    <button data-theme-val="lavender" title="Lavender Dream 💜 (purple)" aria-label="Purple Lavender Dream theme">💜</button>
+  </div>
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+</header>
+<main>
+<section class="section" id="watching">
+  <div class="section-head reveal">
+    <span class="kicker">🍿 screen time (good kind) 🍿</span>
+    <h2>watching &amp; <em>watched</em></h2>
+    <p class="hand sub">movies, shows, anime — rated in hearts, like a serious critic</p>
+  </div>
+  <div class="filters reveal" id="watchingFilters">
+    <button class="chip active" data-filter="all">everything</button>
+    <button class="chip" data-filter="watching">currently watching 📺</button>
+    <button class="chip" data-filter="watched">finished ♡</button>
+    <button class="chip" data-filter="want">want to watch 💭</button>
+  </div>
+  <div class="watch-grid" id="watchGrid"></div>
+</section>
+</main>
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="footer-scallop" aria-hidden="true">♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡</div>
+  <p class="hand big-hand" id="footerSign">made with love, yarn &amp; cat hair — <span id="footerName">Mimi</span> ✿</p>
+  <p class="footer-links">
+    <a href="index.html#about">about</a> · <a href="cats.html">cats</a> · <a href="crafts.html">crochet</a> ·
+    <a href="books.html">books</a> · <a href="gallery.html">photos</a>
+  </p>
+  <p class="footer-edit">✏️ update me from my phone at <a href="edit.html">edit.html</a> — or edit <code>data.js</code> (see README)</p>
+</footer>
+<!-- floating toys: music + mascot -->
+<button class="music-btn" id="musicBtn" title="Cozy generator tunes ♪" aria-label="Toggle cozy music">🎵</button>
+<div class="mascot" id="mascot" title="Click me for a tip!">
+  <div class="mascot-bubble hand" id="mascotBubble">hi hi! tap me for tips ♡</div>
+  <div class="mascot-cat" id="mascotCat">🐱</div>
+</div>
+
+<!-- hidden hearts for the hunt -->
+<button class="hidden-heart" data-heart="1" style="top:8%;left:46%" aria-label="Hidden heart">♡</button>
+<button class="hidden-heart" data-heart="2" style="top:22%;right:38%" aria-label="Hidden heart">♡</button>
+<button class="hidden-heart" data-heart="3" style="top:46%;left:12%" aria-label="Hidden heart">♡</button>
+<button class="hidden-heart" data-heart="4" style="top:64%;right:8%" aria-label="Hidden heart">♡</button>
+<button class="hidden-heart" data-heart="5" style="bottom:9%;left:40%" aria-label="Hidden heart">♡</button>
+<!-- ============ CAT MODAL ============ -->
+<div class="modal" id="catModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="catModalName">
+    <button class="modal-x" data-close aria-label="Close">✕</button>
+    <div class="modal-head">
+      <img id="catModalImg" alt="" />
+      <div>
+        <p class="kicker" id="catModalTitle"></p>
+        <h3 id="catModalName"></h3>
+        <p class="hand" id="catModalMeta"></p>
+        <div class="tag-row" id="catModalTags"></div>
+      </div>
+    </div>
+    <p id="catModalBio"></p>
+    <div class="pet-zone">
+      <button type="button" class="btn btn-pink small" id="petBtn">pet <span id="petName">the cat</span> ♡</button>
+      <span class="hand note" id="petMsg"></span>
+      <span class="pet-count" id="petCount"></span>
+    </div>
+    <p class="hand" id="catModalBirthday"></p>
+    <div class="modal-cols">
+      <div><h4>♡ loves</h4><ul id="catModalLoves"></ul></div>
+      <div><h4>✿ hates</h4><ul id="catModalHates"></ul></div>
+    </div>
+    <p class="fact-box hand" id="catModalFact"></p>
+    <div class="destroyed-box"><h4>💥 crimes committed</h4><ul id="catModalDestroyed"></ul></div>
+  </div>
+</div>
+
+<!-- ============ LIGHTBOX ============ -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lightbox-backdrop" data-close-lb></div>
+  <figure class="lightbox-box">
+    <span class="tape tape-pink"></span>
+    <img id="lbImg" alt="" />
+    <figcaption class="hand" id="lbCaption"></figcaption>
+  </figure>
+  <button class="lb-btn prev" id="lbPrev" aria-label="Previous photo">←</button>
+  <button class="lb-btn next" id="lbNext" aria-label="Next photo">→</button>
+  <button class="lb-btn close" data-close-lb aria-label="Close">✕</button>
+</div>
+
+<!-- ============ JOURNAL READER MODAL ============ -->
+<div class="modal" id="postModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-post></div>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <button class="modal-x" data-close-post aria-label="Close">✕</button>
+    <img id="postModalImg" alt="" style="width:100%;height:230px;object-fit:cover;border-radius:16px;margin-bottom:14px" />
+    <p class="post-meta"><span id="postModalDate"></span><span class="post-mood" id="postModalMood"></span></p>
+    <h3 id="postModalTitle" style="font-family:Fredoka;font-size:27px;margin:8px 0 10px"></h3>
+    <p id="postModalBody" style="font-size:16.5px"></p>
+    <div class="tag-row" id="postModalTags" style="justify-content:flex-start;margin-top:14px"></div>
+  </div>
+</div>
+
+<!-- ============ RECIPE MODAL ============ -->
+<div class="modal" id="recipeModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-recipe></div>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <button class="modal-x" data-close-recipe aria-label="Close">✕</button>
+    <p class="kicker" id="recipeWhen"></p>
+    <h3 id="recipeTitle" style="font-family:Fredoka;font-size:27px;margin:10px 0 4px"></h3>
+    <p class="hand" id="recipeMeta"></p>
+    <div class="modal-cols" style="margin-top:12px">
+      <div><h4>🛒 ingredients</h4><ul id="recipeIngredients"></ul></div>
+      <div><h4>👩‍🍳 method</h4><ol id="recipeSteps" class="recipe-steps"></ol></div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

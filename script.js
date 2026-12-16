@@ -15,6 +15,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 /* ---------- Profile / Hero ---------- */
 (function initProfile(){
   const p = D.profile;
+  if(!document.getElementById("heroName")){
+    const bn = $("#brandName"); if(bn) bn.textContent = p.name;
+    const fn = $("#footerName"); if(fn) fn.textContent = p.name;
+    document.title = `${p.name}'s Little World ✿ handmade with love`;
+    return;
+  }
   document.title = `${p.name}'s Little World ✿ handmade with love`;
   $("#brandName").textContent = p.name;
   $("#heroName").textContent = p.name;
@@ -169,7 +175,7 @@ function closeCat(){
   document.body.style.overflow = "";
 }
 $$("#catModal [data-close]").forEach(el => el.addEventListener("click", closeCat));
-$("#petBtn").addEventListener("click", e => petCat(currentCatIndex, e.clientX, e.clientY));
+$("#petBtn")?.addEventListener("click", e => petCat(currentCatIndex, e.clientX, e.clientY));
 
 /* ---------- Journal ---------- */
 let journalQuery = "", journalTag = "";
@@ -257,6 +263,7 @@ if(journalSearchEl) journalSearchEl.addEventListener("input", e => { journalQuer
 /* ---------- Generic filter wiring ---------- */
 function wireFilters(containerId, renderFn){
   const box = document.getElementById(containerId);
+  if(!box) return;
   box.addEventListener("click", e => {
     const btn = e.target.closest(".chip"); if(!btn) return;
     $$(".chip", box).forEach(c => c.classList.remove("active"));
@@ -505,8 +512,8 @@ function stepLB(dir){
   lbIndex = (lbIndex + dir + D.gallery.length) % D.gallery.length;
   openLB(lbIndex);
 }
-$("#lbNext").addEventListener("click", () => stepLB(1));
-$("#lbPrev").addEventListener("click", () => stepLB(-1));
+$("#lbNext")?.addEventListener("click", () => stepLB(1));
+$("#lbPrev")?.addEventListener("click", () => stepLB(-1));
 $$("#lightbox [data-close-lb]").forEach(el => el.addEventListener("click", closeLB));
 document.addEventListener("keydown", e => {
   if($("#lightbox").classList.contains("open")){
@@ -577,7 +584,7 @@ function renderGuestbook(){
     confettiBurst(e.clientX, e.clientY);
   }));
 }
-$("#guestForm").addEventListener("submit", async e => {
+$("#guestForm")?.addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("#guestName").value.trim(), msg = $("#guestMsg").value.trim();
   if(!name || !msg) return;
@@ -633,14 +640,24 @@ function watchReveals(){ $$(".reveal:not(.in)").forEach(el => io.observe(el)); }
 const navIO = new IntersectionObserver(entries => {
   entries.forEach(en => {
     if(en.isIntersecting){
-      $$(".nav-links a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#"+en.target.id));
+      $$(".nav-links a").forEach(a => { const h = a.getAttribute("href")||""; if(h.startsWith("#")) a.classList.toggle("active", h === "#"+en.target.id); });
     }
   });
 }, { rootMargin: "-40% 0px -55% 0px" });
 
 /* ---------- Mobile nav ---------- */
-$("#navToggle").addEventListener("click", () => $("#navLinks").classList.toggle("open"));
+$("#navToggle")?.addEventListener("click", () => $("#navLinks").classList.toggle("open"));
 $$(".nav-links a").forEach(a => a.addEventListener("click", () => $("#navLinks").classList.remove("open")));
+
+/* Page detection (v0.2 multi-page site): only render sections that exist */
+function has(id){ return !!document.getElementById(id); }
+function markActiveNav(){
+  const page = location.pathname.split("/").pop() || "index.html";
+  $$(".nav-links a").forEach(a => {
+    const href = a.getAttribute("href") || "";
+    if(href === page || (!page || page === "index.html") && (href === "index.html" || href === "./" || href === "/")) a.classList.add("active");
+  });
+}
 
 /* ============================================================
    LEVEL 2 — themes, toys, planners, romantic extras
@@ -648,7 +665,7 @@ $$(".nav-links a").forEach(a => a.addEventListener("click", () => $("#navLinks")
 
 /* --- Theme switcher (persistent + seasonal auto-suggestion) --- */
 function applyTheme(name){
-  const valid = ["strawberry","lavender","matcha","midnight","halloween","christmas"];
+  const valid = ["strawberry","lavender"]; // pink & purple only ♡
   if(!valid.includes(name)) name = "strawberry";
   document.body.dataset.theme = name;
   storeSet("mimi-theme-v1", name);
@@ -657,11 +674,8 @@ function applyTheme(name){
 function initThemes(){
   $$("#themeSwitcher button").forEach(b => b.addEventListener("click", () => { applyTheme(b.dataset.themeVal); confettiBurst(innerWidth-80, 40); }));
   const saved = storeGet("mimi-theme-v1", null);
-  if(saved){ applyTheme(saved); return; }
-  const m = new Date().getMonth();
-  if(m === 9) applyTheme("halloween");
-  else if(m === 11) applyTheme("christmas");
-  else applyTheme("strawberry");
+  if(saved && ["strawberry","lavender"].includes(saved)){ applyTheme(saved); return; }
+  applyTheme("strawberry");
 }
 
 /* --- Get to know me: timeline, flip facts, quiz --- */
@@ -966,7 +980,7 @@ function initJar(){
 const MASCOT_TIPS = [
   "hi hi! ✿ tip: tick off your skincare steps for a streak 🔥",
   "pet the cats! they have a counter and everything 🐱",
-  "try the theme buttons up top — midnight cute is elite 🌙",
+  "try the theme buttons up top — pink or purple, both elite 🎀",
   "psst… there are hidden hearts around the page ♡ can you find all 5?",
   "the row counter in crochet is actually genius, use it 🧶",
   "click the jar in the forever section. trust me 🫙",
@@ -1048,7 +1062,7 @@ function initHeartHunt(){
   const hearts = $$(".hidden-heart");
   const paint = () => {
     hearts.forEach(h => h.classList.toggle("found", found.includes(h.dataset.heart)));
-    $("#heartCount").textContent = found.length;
+    const hc = $("#heartCount"); if(hc) hc.textContent = found.length;
     if(found.length === hearts.length && hearts.length){
       setTimeout(() => confettiBurst(innerWidth/2, innerHeight/3), 150);
     }
@@ -1059,7 +1073,7 @@ function initHeartHunt(){
     if(found.length === hearts.length) showMascotTip();
   }));
   paint();
-  $("#heartBadge").addEventListener("click", e => {
+  $("#heartBadge")?.addEventListener("click", e => {
     const left = hearts.length - found.length;
     confettiBurst(e.clientX, e.clientY);
     const m = $("#mascot"); const b = $("#mascotBubble");
@@ -1178,6 +1192,41 @@ function renderClothing(filter="all"){
   $("#outfitGrid").innerHTML = C.outfits.map(o => `
     <figure class="outfit-card reveal in"><img src="${esc(o.img)}" alt="${esc(o.name)}" loading="lazy" />
       <h4>${esc(o.name)}</h4><p>${esc(o.note)}</p><span class="tape tape-pink" style="width:56px;height:15px;top:-7px"></span></figure>`).join("");
+
+  // Inspo boards (look photo + piece breakdown, like her screenshots)
+  const boardsBox = $("#inspoBoards");
+  if(boardsBox && C.inspoBoards){
+    const stCls = { found:"trick-done", soldout:"", alternative:"trick-dream", hunting:"trick-learning" };
+    const stTxt = { found:"found it ♡", soldout:"sold out 😢", alternative:"alternative", hunting:"still hunting 🔍" };
+    boardsBox.innerHTML = C.inspoBoards.map(b => `
+      <article class="card inspo-board reveal in">
+        <div class="inspo-photo">
+          <img src="${esc(b.img)}" alt="${esc(b.title)} outfit inspo" loading="lazy" />
+          <span class="tape tape-pink"></span>
+          <p class="hand" style="font-size:20px;text-align:center;color:var(--ink-soft);margin-top:6px">${esc(b.vibe)}</p>
+        </div>
+        <div class="inspo-pieces">
+          <h3 class="card-title">📌 ${esc(b.title)}</h3>
+          ${b.pieces.map(p => `
+            <div class="inspo-piece">
+              <span class="inspo-role hand">${esc(p.role)}:</span>
+              <div class="inspo-piece-main">
+                <b>${esc(p.name)}</b>
+                <span class="inspo-meta">${esc(p.shop||"")} ${p.note?`· ${esc(p.note)}`:""}
+                  <span class="trick-status ${stCls[p.status]||""}" style="${p.status==="soldout"?"background:#ffe3e3;border-color:#ff8f8f;color:#a33":""}">${stTxt[p.status]||esc(p.status)}</span>
+                </span>
+              </div>
+              ${p.url ? `<a class="inspo-link" href="${esc(p.url)}" target="_blank" rel="noopener">shop ↗</a>` : ""}
+            </div>`).join("")}
+        </div>
+      </article>`).join("");
+  }
+  const moodBox = $("#moodBoardGrid");
+  if(moodBox && C.moodBoard){
+    moodBox.innerHTML = C.moodBoard.map(m => `
+      <figure class="mood-tile reveal in"><img src="${esc(m.img)}" alt="Clothing moodboard: ${esc(m.note)}" loading="lazy" />
+        <figcaption class="hand">${esc(m.note)}</figcaption></figure>`).join("");
+  }
 
   const list = C.wardrobe.filter(w =>
     filter==="all" || w.status===filter || (filter==="handmade" && ((w.tags||[]).includes("handmade") || w.category==="handmade")));
@@ -1455,83 +1504,151 @@ function renderFridge(){
   });
 }
 
-/* --- Travels --- */
+/* --- Travels (v0.2: regions + cutesy map) --- */
+let travelStatus = "all", travelRegion = "Europe";
+const REGION_BOUNDS = {
+  Europe: { lonMin:-14, lonMax:42, latMin:33, latMax:63 },
+  Asia:   { lonMin:50,  lonMax:152, latMin:-14, latMax:56 },
+  Africa: { lonMin:-22, lonMax:42, latMin:-38, latMax:38 },
+  World:  { lonMin:-170, lonMax:195, latMin:-55, latMax:78 },
+};
+const REGION_BLOBS = {
+  Europe: `<ellipse cx="300" cy="150" rx="180" ry="90" transform="rotate(-12 300 150)"/><ellipse cx="170" cy="95" rx="55" ry="75" transform="rotate(-18 170 95)"/><ellipse cx="430" cy="235" rx="95" ry="70" transform="rotate(14 430 235)"/><ellipse cx="330" cy="300" rx="120" ry="55"/>`,
+  Asia: `<ellipse cx="400" cy="190" rx="300" ry="150"/><ellipse cx="520" cy="330" rx="60" ry="70" transform="rotate(24 520 330)"/><ellipse cx="180" cy="150" rx="110" ry="80"/>`,
+  Africa: `<ellipse cx="400" cy="225" rx="150" ry="185"/><ellipse cx="360" cy="80" rx="170" ry="60"/>`,
+  World: `<ellipse cx="150" cy="140" rx="110" ry="75"/><ellipse cx="235" cy="300" rx="65" ry="95"/><ellipse cx="400" cy="125" rx="55" ry="60"/><ellipse cx="415" cy="250" rx="80" ry="105"/><ellipse cx="590" cy="150" rx="165" ry="110"/><ellipse cx="640" cy="330" rx="60" ry="35"/>`,
+};
+function showTravelMap(t){
+  if(!t || t.lat == null) return;
+  const box = $("#travelMapFrame"); if(!box) return;
+  const dLat = t.place.includes("Lake") ? 0.4 : 0.06;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${t.lon-dLat}%2C${t.lat-dLat}%2C${t.lon+dLat}%2C${t.lat+dLat}&layer=mapnik&marker=${t.lat}%2C${t.lon}`;
+  box.innerHTML = `<iframe title="Map of ${esc(t.place)}" src="${src}" loading="lazy"></iframe>
+    <p class="hand" style="font-size:21px;padding:12px">📍 ${esc(t.place)}, ${esc(t.country)} — ${esc(t.highlight)}${t.tip?`<br><span style="color:var(--pink)">💡 ${esc(t.tip)}</span>`:""}</p>`;
+  box.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function renderCuteMap(region){
+  const wrap = $("#cuteMap"); if(!wrap) return;
+  const T = D.travels;
+  const b = REGION_BOUNDS[region] || REGION_BOUNDS.World;
+  const trips = T.trips.filter(t => t.lat != null && (region === "World" || t.region === region));
+  const pins = trips.map(t => {
+    const x = Math.max(3, Math.min(97, (t.lon - b.lonMin) / (b.lonMax - b.lonMin) * 100));
+    const y = Math.max(6, Math.min(94, (b.latMax - t.lat) / (b.latMax - b.latMin) * 100));
+    return `<button type="button" class="map-pin pin-${t.status}" data-pin="${esc(t.place)}" style="left:${x}%;top:${y}%" title="${esc(t.place)}, ${esc(t.country)} — ${esc(t.status)}">${esc(t.emoji)}</button>`;
+  }).join("");
+  const regionEmoji = { Europe:"🗼", Asia:"🌸", Africa:"🦒", World:"🌍" };
+  wrap.innerHTML = `
+    <div class="cute-map-head">
+      <span class="hand" style="font-size:26px">${regionEmoji[region]||"📍"} my ${region.toLowerCase()} map ♡</span>
+      <span class="hand" style="font-size:18px;color:var(--ink-soft)">vibes-based geography — tap a pin! 📌</span>
+    </div>
+    <div class="cute-map">
+      <svg viewBox="0 0 800 450" preserveAspectRatio="none" aria-hidden="true">
+        <defs><pattern id="mapdots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="#ffc7dd" opacity=".65"/></pattern></defs>
+        <rect width="800" height="450" fill="url(#mapdots)"/>
+        <g fill="#ffc7dd" opacity=".75">${REGION_BLOBS[region]||REGION_BLOBS.World}</g>
+        <g fill="#e9d5ff" opacity=".55">${REGION_BLOBS[region]||REGION_BLOBS.World}</g>
+      </svg>
+      ${pins}
+    </div>
+    <div class="map-legend">
+      <span><i class="dot dot-visited"></i> been there ♡</span>
+      <span><i class="dot dot-wishlist"></i> want to go 💭</span>
+      <span><i class="dot dot-dream"></i> dream trip ✨</span>
+    </div>`;
+  $$("[data-pin]").forEach(pin => pin.addEventListener("click", e => {
+    const t = T.trips.find(x => x.place === pin.dataset.pin);
+    confettiBurst(e.clientX, e.clientY);
+    showTravelMap(t);
+  }));
+}
 function renderTravels(filter="all"){
   const T = D.travels; if(!T) return;
+  if(filter !== undefined) travelStatus = filter;
   $("#travelsIntro").textContent = T.intro;
   const visited = T.trips.filter(t => t.status === "visited");
   const countries = new Set(visited.map(t => t.country)).size;
+  const euVisited = visited.filter(t => t.region === "Europe").length;
   $("#travelChips").innerHTML = [
     `<span class="hero-chip"><b>${visited.length}</b> places visited ♡</span>`,
+    `<span class="hero-chip">Europe is home turf: <b>${euVisited}</b> trips 🗼</span>`,
     `<span class="hero-chip"><b>${countries}</b> countries</span>`,
     `<span class="hero-chip"><b>${T.trips.filter(t=>t.status!=="visited").length}</b> adventures still dreaming 💭</span>`,
   ].join("");
 
-  const list = T.trips.filter(t => filter==="all" || t.status===filter);
+  const list = T.trips.filter(t =>
+    (travelStatus==="all" || t.status===travelStatus) &&
+    (travelRegion==="World" || t.region===travelRegion));
   const pill = { visited:"status-finished · been there ♡", wishlist:"status-idea · want to go 💭", dream:"status-wip · dream trip ✨" };
+  const regionEmoji = { Europe:"🗼 Europe", Asia:"🌸 Asia", Africa:"🦒 Africa" };
   $("#travelGrid").innerHTML = list.length ? list.map(t => `
     <article class="card travel-card reveal in" data-trip="${esc(t.place)}" tabindex="0" role="button" aria-label="${esc(t.place)} on the map" style="cursor:pointer">
       <div class="travel-media"><img src="${esc(t.img)}" alt="${esc(t.place)}" loading="lazy" />
-        <span class="status-pill ${pill[t.status].split(" ")[0]}">${pill[t.status].split("·")[1].trim()}</span></div>
+        <span class="status-pill ${pill[t.status].split(" ")[0]}">${pill[t.status].split("·")[1].trim()}</span>
+        <span class="type-pill">${regionEmoji[t.region]||esc(t.region||"")}</span></div>
       <div class="travel-body">
         <div class="watch-top"><h3>${t.emoji} ${esc(t.place)}</h3>${t.rating?hearts(t.rating):""}</div>
         <p class="travel-when">${esc(t.country)} · ${esc(t.when)}</p>
         <p style="font-size:14.5px">${esc(t.highlight)}</p>
+        ${t.tip ? `<p class="travel-tip">💡 ${esc(t.tip)}</p>` : ""}
         ${t.status==="visited" && t.wouldReturn ? `<p class="travel-return">would return in a heartbeat ♡</p>` : ""}
         <div class="tag-row" style="justify-content:flex-start;margin-top:auto">${(t.tags||[]).map(x=>`<span class="tag">#${esc(x)}</span>`).join("")}
           <span class="tag" style="background:var(--butter-pale);border-color:var(--butter)">📍 tap for map</span></div>
       </div>
     </article>`).join("")
-  : `<p class="board-empty">no trips here yet — the dreaming continues ✈️</p>`;
+  : `<p class="board-empty">no trips match that combo yet — the dreaming continues ✈️</p>`;
 
   $$("[data-trip]").forEach(card => {
-    const show = () => {
-      const t = T.trips.find(x => x.place === card.dataset.trip); if(!t || t.lat == null) return;
-      const dLat = t.place.includes("Lake") ? 0.4 : 0.06;
-      const src = `https://www.openstreetmap.org/export/embed.html?bbox=${t.lon-dLat}%2C${t.lat-dLat}%2C${t.lon+dLat}%2C${t.lat+dLat}&layer=mapnik&marker=${t.lat}%2C${t.lon}`;
-      $("#travelMapFrame").innerHTML = `<iframe title="Map of ${esc(t.place)}" src="${src}" loading="lazy"></iframe>
-        <p class="hand" style="font-size:21px;padding:12px">📍 ${esc(t.place)}, ${esc(t.country)} — ${esc(t.highlight)}</p>`;
-      $("#travelMapFrame").scrollIntoView({behavior:"smooth", block:"center"});
-    };
+    const show = () => showTravelMap(T.trips.find(x => x.place === card.dataset.trip));
     card.addEventListener("click", show);
     card.addEventListener("keydown", e => { if(e.key==="Enter") show(); });
   });
+  renderCuteMap(travelRegion);
+}
+function initTravelRegions(){
+  const box = $("#travelRegionFilters"); if(!box) return;
+  $$("[data-region]", box).forEach(b => b.addEventListener("click", () => {
+    travelRegion = b.dataset.region;
+    $$("[data-region]", box).forEach(x => x.classList.toggle("active", x === b));
+    renderTravels(travelStatus);
+  }));
 }
 
 /* ---------- Boot ---------- */
 initThemes();
-renderCats();
-renderCatExtras();
-renderJournal();
-renderProjects();
-renderWatching();
-renderBooks();
-renderShop();
-renderRoutine("am");
-renderRoutineStatic();
-renderDiet();
-renderPlanner();
-renderHobbies();
-renderClothing();
-renderGym();
-renderApartment();
-renderFridge();
-renderTravels();
-renderGallery();
-renderGalleryFilters();
-renderMemoryMap();
-renderGetToKnow();
-renderForever();
-initJar();
-initCraftTools();
-initShopShare();
+markActiveNav();
+if(has("catsGrid")) renderCats();
+if(has("catCamBox")) renderCatExtras();
+if(has("journalGrid")) renderJournal();
+if(has("projectsGrid")) renderProjects();
+if(has("watchGrid")) renderWatching();
+if(has("booksGrid")) renderBooks();
+if(has("shopGrid")) renderShop();
+if(has("routineSteps")) renderRoutine("am");
+if(has("routineIntro")) renderRoutineStatic();
+if(has("dietMeals")) renderDiet();
+if(has("plannerGrid")) renderPlanner();
+if(has("skateImg")) renderHobbies();
+if(has("clothingGrid")) renderClothing();
+if(has("gymSchedule")) renderGym();
+if(has("roomPanel")) renderApartment();
+if(has("fridgeList")) renderFridge();
+if(has("travelGrid")){ renderTravels(); initTravelRegions(); }
+if(has("galleryGrid")){ renderGallery(); renderGalleryFilters(); }
+if(has("memoryGrid")) renderMemoryMap();
+if(has("timeline")) renderGetToKnow();
+if(has("lettersGrid")) renderForever();
+if(has("jarVisual") || has("jarDraw")) initJar();
+if(has("counterProject")) initCraftTools();
+if(has("shareWishlist")) initShopShare();
 initMascot();
 initMusic();
 initDraggableStickers();
 initHeartHunt();
 tickCountdowns();
 setInterval(tickCountdowns, 60000);
-loadGuestbook();
+if(has("guestBoard")) loadGuestbook();
 wireFilters("projectFilters", renderProjects);
 wireFilters("watchingFilters", renderWatching);
 wireFilters("bookFilters", renderBooks);

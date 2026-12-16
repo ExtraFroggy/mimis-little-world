@@ -105,7 +105,7 @@ $("quickForm").addEventListener("submit", e => {
       note: note || "on the list!", emoji:"🍿" });
   } else if(kind === "trips"){
     D.travels.trips.unshift({ place: title, country: detail || "somewhere lovely", when: "just added",
-      emoji: "✈️", status: "wishlist", img: img || D.travels.trips[0].img, rating: 0,
+      emoji: "✈️", status: "wishlist", region: "Europe", img: img || D.travels.trips[0].img, rating: 0,
       highlight: note || "new adventure loading…", tags: ["dream"], wouldReturn: true });
   } else if(kind === "clothing"){
     D.clothing.wardrobe.unshift({ name: title, category: detail || "fashion", emoji: "👗",
