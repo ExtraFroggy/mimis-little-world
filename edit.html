@@ -18,6 +18,9 @@
   .edit-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:26px 0 8px}
   .danger{background:#ffe3e3!important}
   .saved-msg{text-align:center;font-family:Caveat;font-size:24px;color:var(--pink);min-height:32px}
+  .edit-row-card{border:2px dotted var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--pink-pale)}
+  .edit-row-card .field{margin-bottom:8px}
+  .del-btn{background:#ffe3e3;border:2px solid #ff8f8f;border-radius:999px;padding:6px 14px;font-family:Fredoka;font-weight:600;cursor:pointer;color:#a33}
   #lockCard{max-width:420px;margin:0 auto}
 </style>
 </head>
@@ -60,8 +63,33 @@
           <div class="field"><label>birthday countdown date</label><input id="f-birthdayISO" type="date" /></div>
           <div class="field"><label>anniversary countdown date</label><input id="f-anniversaryISO" type="date" /></div>
         </div>
+        <div class="row">
+          <div class="field"><label>hero photo (URL or images/…)</label><input id="f-heroPhoto" /></div>
+          <div class="field"><label>hero photo caption</label><input id="f-heroCaption" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Etsy link</label><input id="f-link-etsy" placeholder="https://…" /></div>
+          <div class="field"><label>Ko-fi link</label><input id="f-link-kofi" placeholder="https://…" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Instagram link</label><input id="f-link-instagram" placeholder="https://…" /></div>
+          <div class="field"><label>Pinterest link</label><input id="f-link-pinterest" placeholder="https://…" /></div>
+        </div>
         <button class="btn btn-pink small" type="submit">save profile ♡</button>
       </form>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-lav"></span>
+      <h3 class="card-title">🐱 edit the cats</h3>
+      <div id="editCatsList"></div>
+      <button class="btn btn-pink small" id="saveCatsBtn" type="button" style="margin-top:12px">save cats ♡</button>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-mint"></span>
+      <h3 class="card-title">📓 manage journal posts</h3>
+      <div id="editPostsList"></div>
     </article>
 
     <article class="card edit-card">
@@ -121,6 +149,7 @@
     <p class="edit-note hand">“Save” keeps changes in this browser. “Download data.js” gives you the file to replace the old one — then changes are permanent everywhere. ♡</p>
   </div>
 </div>
+<noscript><p class="card" style="max-width:640px;margin:20px auto;text-align:center">🎀 This little scrapbook needs JavaScript switched on to load — please enable it for the full experience ♡</p></noscript>
 <script src="data.js"></script>
 <script src="edit.js"></script>
 </body>

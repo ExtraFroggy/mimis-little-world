@@ -2,6 +2,29 @@
 
 All notable changes to Her Little World. Versioning: git tags `vX.Y.Z`.
 
+## v0.3.0 — search, polish & editor upgrade
+
+- **Global search** 🔍 — nav button (or Ctrl/⌘+K) searches every section:
+  cats, journal, projects, hobbies, watching, books, shopping, clothing,
+  meals, gym milestones, apartment rooms, trips, photos and love letters.
+- Reading progress bar, back-to-top button, footer "share this page" button
+  (Web Share API with clipboard fallback), and a skip-to-content link.
+- Version stamp in the footer (`v0.3.0 ♡`).
+- **Gym calendar** — current month view with logged workout days ♡.
+- **Clothing category filters** — second filter row by category
+  (dresses, knitwear, handmade…) on top of the status filter.
+- **Cat deep links** — `cats.html#cat-miso` opens that cat's biography.
+- Lightbox shows "photo X of Y" and a "save this photo" link.
+- Modals now move focus inside when opened and restore it on close;
+  sparkle/confetti animations respect `prefers-reduced-motion`.
+- Every page gets a proper `<h1>` (visually hidden on subpages), modal
+  images have meaningful alt text, Unsplash preconnect added, and a
+  `<noscript>` note explains the JS requirement.
+- **Editor upgrade** (`edit.html`) — set the hero photo/caption and
+  Etsy/Ko-fi/Instagram/Pinterest links, edit existing cats (name, title,
+  fun fact, bio, delete), and delete journal posts.
+- Added `robots.txt`.
+
 ## v0.2.1 — fix & tidy pass
 
 - Fixed stray duplicate `</main>` on `guestbook.html` (invalid HTML from the v0.2 page split).

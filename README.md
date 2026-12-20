@@ -198,7 +198,12 @@ the sections that exist on the current page. Content still edits in one place:
   **mood board** collage (`clothing.moodBoard`), and the wardrobe/wishlist grid.
 
 Version history: **v0.1.0** = single-page release (git tag `v0.1.0`),
-**v0.2** = this multi-page restructure (branch `v0.2-pages-themes-travels-clothing`).
+**v0.2** = multi-page restructure + travels map + clothing boards,
+**v0.2.1** = audit fix pass, **v0.3.0** = global search (Ctrl+K), reading
+progress/back-to-top, gym calendar, clothing category filters, cat deep
+links (`cats.html#cat-miso`), lightbox counter/download, accessibility
+polish, and an upgraded phone editor (edit existing cats/posts, hero
+photo, shop links). See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Putting it online
 

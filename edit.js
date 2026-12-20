@@ -25,6 +25,41 @@ function fillProfile(){
   $("f-birthday").value = D.profile.birthday || "";
   $("f-birthdayISO").value = D.profile.birthdayISO || "";
   $("f-anniversaryISO").value = D.profile.anniversaryISO || "";
+  const set = (id, v) => { const el = $(id); if(el) el.value = v || ""; };
+  set("f-heroPhoto", D.profile.heroPhoto);
+  set("f-heroCaption", D.profile.heroCaption);
+  const links = D.profile.links || {};
+  set("f-link-etsy", links.etsy); set("f-link-kofi", links["ko-fi"]);
+  set("f-link-instagram", links.instagram); set("f-link-pinterest", links.pinterest);
+}
+function renderCatEditor(){
+  const box = $("editCatsList"); if(!box) return;
+  box.innerHTML = D.cats.map((c,i) => `
+    <div class="edit-row-card">
+      <div class="row">
+        <div class="field"><label>name</label><input data-catname="${i}" value="${String(c.name).replace(/"/g,'&quot;')}" maxlength="24" /></div>
+        <div class="field"><label>title</label><input data-cattitle="${i}" value="${String(c.title||"").replace(/"/g,'&quot;')}" maxlength="40" /></div>
+      </div>
+      <div class="field"><label>fun fact</label><input data-catfact="${i}" value="${String(c.funFact||"").replace(/"/g,'&quot;')}" maxlength="160" /></div>
+      <div class="field"><label>bio</label><textarea data-catbio="${i}" rows="2" maxlength="400">${String(c.bio||"").replace(/</g,'&lt;')}</textarea></div>
+      <button type="button" class="del-btn" data-catdel="${i}">delete ${c.name} 🗑</button>
+    </div>`).join("");
+  box.querySelectorAll("[data-catdel]").forEach(b => b.addEventListener("click", () => {
+    if(!confirm("Delete this cat from the site?")) return;
+    D.cats.splice(+b.dataset.catdel, 1); save(); renderCatEditor(); say("cat removed (the real cat remains in charge, obviously)");
+  }));
+}
+function renderPostEditor(){
+  const box = $("editPostsList"); if(!box) return;
+  box.innerHTML = D.posts.length ? D.posts.map((p,i) => `
+    <div class="edit-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <span><b>${p.title}</b><br><small>${p.date}</small></span>
+      <button type="button" class="del-btn" data-postdel="${i}">delete 🗑</button>
+    </div>`).join("") : `<p class="hand note">no posts yet ♡</p>`;
+  box.querySelectorAll("[data-postdel]").forEach(b => b.addEventListener("click", () => {
+    if(!confirm("Delete this journal post?")) return;
+    D.posts.splice(+b.dataset.postdel, 1); save(); renderPostEditor(); say("post deleted");
+  }));
 }
 
 $("lockForm").addEventListener("submit", e => {
@@ -33,14 +68,14 @@ $("lockForm").addEventListener("submit", e => {
     $("lockCard").style.display = "none";
     $("editor").style.display = "";
     sessionStorage.setItem("mimi-edit-ok", "1");
-    fillProfile();
+    fillProfile(); renderCatEditor(); renderPostEditor();
     say("welcome in! ♡ everything you save shows on the site instantly (in this browser)");
   } else {
     $("lockMsg").textContent = "wrong password — hint: it's the demo one below ♡";
   }
 });
 if(sessionStorage.getItem("mimi-edit-ok") === "1"){
-  $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile();
+  $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile(); renderCatEditor(); renderPostEditor();
 }
 
 $("profileForm").addEventListener("submit", e => {
@@ -52,7 +87,25 @@ $("profileForm").addEventListener("submit", e => {
   D.profile.birthday = $("f-birthday").value.trim();
   D.profile.birthdayISO = $("f-birthdayISO").value;
   D.profile.anniversaryISO = $("f-anniversaryISO").value;
+  const get = id => { const el = $(id); return el ? el.value.trim() : ""; };
+  if(get("f-heroPhoto")) D.profile.heroPhoto = get("f-heroPhoto");
+  D.profile.heroCaption = get("f-heroCaption");
+  D.profile.links = {
+    etsy: get("f-link-etsy"), "ko-fi": get("f-link-kofi"),
+    instagram: get("f-link-instagram"), pinterest: get("f-link-pinterest"),
+  };
   save(); say("profile saved ♡ refresh the main site to see it!");
+});
+
+$("saveCatsBtn")?.addEventListener("click", () => {
+  document.querySelectorAll("[data-catname]").forEach(inp => {
+    const i = +inp.dataset.catname; if(!D.cats[i]) return;
+    D.cats[i].name = inp.value.trim() || D.cats[i].name;
+  });
+  document.querySelectorAll("[data-cattitle]").forEach(inp => { const i = +inp.dataset.cattitle; if(D.cats[i]) D.cats[i].title = inp.value.trim(); });
+  document.querySelectorAll("[data-catfact]").forEach(inp => { const i = +inp.dataset.catfact; if(D.cats[i]) D.cats[i].funFact = inp.value.trim(); });
+  document.querySelectorAll("[data-catbio]").forEach(inp => { const i = +inp.dataset.catbio; if(D.cats[i]) D.cats[i].bio = inp.value.trim(); });
+  save(); renderCatEditor(); say("cats updated! 🐱 go check their page");
 });
 
 $("postForm").addEventListener("submit", e => {
@@ -67,7 +120,7 @@ $("postForm").addEventListener("submit", e => {
     img: $("p-img").value.trim() || undefined,
     tags: $("p-tags").value.split(",").map(t => t.trim()).filter(Boolean),
   });
-  save(); e.target.reset(); say("journal post pinned! 📌 go look at the site ♡");
+  save(); e.target.reset(); renderPostEditor(); say("journal post pinned! 📌 go look at the site ♡");
 });
 
 $("catForm").addEventListener("submit", e => {
@@ -85,7 +138,7 @@ $("catForm").addEventListener("submit", e => {
     funFact: "Just joined the website. History will be written.",
     birthISO: "", camUrl: "", destroyed: [], color: "#ffb6d9",
   });
-  save(); e.target.reset(); say("cat added! 🐱 the website is theirs now");
+  save(); e.target.reset(); renderCatEditor(); say("cat added! 🐱 the website is theirs now");
 });
 
 $("quickForm").addEventListener("submit", e => {

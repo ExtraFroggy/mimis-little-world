@@ -81,6 +81,7 @@ function daysUntil(iso){
   return Math.round((t - new Date(now.getFullYear(),now.getMonth(),now.getDate())) / 86400000);
 }
 function confettiBurst(x, y){
+  if(REDUCED_MOTION()) return;
   const cx = x ?? innerWidth/2, cy = y ?? innerHeight/3;
   for(let i=0;i<26;i++){
     const s = document.createElement("span"); s.className = "confetti-bit";
@@ -124,7 +125,7 @@ function renderCats(keepIn=false){
   $("#catsGrid").innerHTML = D.cats.map((c,i) => {
     const bdays = c.birthISO ? daysUntil(c.birthISO) : null;
     return `
-    <article class="card cat-card reveal ${keepIn?'in':''}" data-cat="${i}" tabindex="0" role="button" aria-label="About ${esc(c.name)}">
+    <article class="card cat-card reveal ${keepIn?'in':''}" id="cat-${esc(c.name.toLowerCase().replace(/[^a-z0-9]+/g,'-'))}" data-cat="${i}" tabindex="0" role="button" aria-label="About ${esc(c.name)}">
       <span class="tape" style="--x:0"></span>
       <div class="cat-photo">
         <img src="${esc(c.img)}" alt="${esc(c.name)} the cat" loading="lazy" />
@@ -168,11 +169,11 @@ function openCat(i){
   $("#catModalBirthday").textContent = bd !== null ? `🎂 next birthday in ${bd} day${bd===1?'':'s'} — cake-based celebrations are mandatory` : "";
   $("#catModalDestroyed").innerHTML = (c.destroyed||[]).map(x=>`<li>${esc(x)}</li>`).join("") || "<li>no crimes on record (yet)</li>";
   const m = $("#catModal"); m.classList.add("open"); m.setAttribute("aria-hidden","false");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = "hidden"; focusInto(m);
 }
 function closeCat(){
   const m = $("#catModal"); m.classList.remove("open"); m.setAttribute("aria-hidden","true");
-  document.body.style.overflow = "";
+  document.body.style.overflow = ""; restoreFocus();
 }
 $$("#catModal [data-close]").forEach(el => el.addEventListener("click", closeCat));
 $("#petBtn")?.addEventListener("click", e => petCat(currentCatIndex, e.clientX, e.clientY));
@@ -226,11 +227,11 @@ function openPost(i){
   $("#postModalBody").textContent = p.body;
   $("#postModalTags").innerHTML = (p.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join("");
   const m = $("#postModal"); m.classList.add("open"); m.setAttribute("aria-hidden","false");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = "hidden"; focusInto(m);
 }
 function closePost(){
   const m = $("#postModal"); if(!m) return;
-  m.classList.remove("open"); m.setAttribute("aria-hidden","true"); document.body.style.overflow = "";
+  m.classList.remove("open"); m.setAttribute("aria-hidden","true"); document.body.style.overflow = ""; restoreFocus();
 }
 $$("#postModal [data-close-post]").forEach(el => el.addEventListener("click", closePost));
 function parsePostDate(s){
@@ -500,13 +501,26 @@ function openLB(i){
   lbIndex = i;
   const g = D.gallery[lbIndex];
   $("#lbImg").src = g.img; $("#lbImg").alt = g.caption;
-  $("#lbCaption").innerHTML = `${esc(g.caption)}${g.place ? `<br><span style="font-size:18px;color:var(--lav)">📍 ${esc(g.place)}</span>` : ""}`;
+  const pos = visibleGallery.findIndex(x => x.i === lbIndex);
+  $("#lbCaption").innerHTML = `${esc(g.caption)}${g.place ? `<br><span style="font-size:18px;color:var(--lav)">📍 ${esc(g.place)}</span>` : ""}${pos >= 0 ? `<br><span style="font-size:15px;color:var(--ink-soft)">photo ${pos+1} of ${visibleGallery.length}</span>` : ""}`;
+  const box = $(".lightbox-box");
+  if(box){
+    let dl = $("#lbDownload");
+    if(!dl){
+      dl = document.createElement("a");
+      dl.id = "lbDownload"; dl.className = "lb-download hand";
+      dl.textContent = "⬇ save this photo ♡";
+      dl.target = "_blank"; dl.rel = "noopener";
+      box.appendChild(dl);
+    }
+    dl.href = g.img;
+  }
   const lb = $("#lightbox"); lb.classList.add("open"); lb.setAttribute("aria-hidden","false");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = "hidden"; focusInto(lb);
 }
 function closeLB(){
   const lb = $("#lightbox"); lb.classList.remove("open"); lb.setAttribute("aria-hidden","true");
-  document.body.style.overflow = "";
+  document.body.style.overflow = ""; restoreFocus();
 }
 function stepLB(dir){
   lbIndex = (lbIndex + dir + D.gallery.length) % D.gallery.length;
@@ -619,6 +633,7 @@ function littlePop(anchor){
 /* ---------- Sparkle cursor trail ---------- */
 let lastSpark = 0;
 document.addEventListener("mousemove", e => {
+  if(REDUCED_MOTION()) return;
   const now = Date.now();
   if(now - lastSpark < 90) return;
   lastSpark = now;
@@ -651,6 +666,18 @@ $$(".nav-links a").forEach(a => a.addEventListener("click", () => $("#navLinks")
 
 /* Page detection (v0.2 multi-page site): only render sections that exist */
 function has(id){ return !!document.getElementById(id); }
+const REDUCED_MOTION = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* modal focus management: remember trigger, focus inside, restore on close */
+let lastFocusedEl = null;
+function focusInto(container){
+  lastFocusedEl = document.activeElement;
+  const f = container.querySelector("button, a[href], input, select, textarea, [tabindex]");
+  if(f) setTimeout(() => f.focus(), 30);
+}
+function restoreFocus(){
+  if(lastFocusedEl && document.contains(lastFocusedEl)) lastFocusedEl.focus();
+  lastFocusedEl = null;
+}
 function markActiveNav(){
   const page = location.pathname.split("/").pop() || "index.html";
   $$(".nav-links a").forEach(a => {
@@ -850,11 +877,11 @@ function openRecipe(i){
   $("#recipeIngredients").innerHTML = (m.ingredients||[]).map(x=>`<li style="margin-bottom:5px">${esc(x)}</li>`).join("");
   $("#recipeSteps").innerHTML = (m.steps||[]).map(x=>`<li>${esc(x)}</li>`).join("");
   const md = $("#recipeModal"); md.classList.add("open"); md.setAttribute("aria-hidden","false");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = "hidden"; focusInto(md);
 }
 function closeRecipe(){
   const md = $("#recipeModal"); if(!md) return;
-  md.classList.remove("open"); md.setAttribute("aria-hidden","true"); document.body.style.overflow = "";
+  md.classList.remove("open"); md.setAttribute("aria-hidden","true"); document.body.style.overflow = ""; restoreFocus();
 }
 $$("#recipeModal [data-close-recipe]").forEach(el => el.addEventListener("click", closeRecipe));
 const PLAN_DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -1180,8 +1207,10 @@ function renderHobbies(){
 }
 
 /* --- Clothing & style --- */
-function renderClothing(filter="all"){
+let clothingStatus = "all", clothingCat = "all";
+function renderClothing(filter="all", cat="all"){
   const C = D.clothing; if(!C) return;
+  clothingStatus = filter; clothingCat = cat;
   $("#clothingIntro").textContent = C.intro;
   $("#clothingChips").innerHTML = [`<span class="hero-chip">vibe: <b>${esc(C.vibe)}</b></span>`,
     ...C.palette.map(p => `<span class="hero-chip">${esc(p)}</span>`)].join("");
@@ -1225,8 +1254,16 @@ function renderClothing(filter="all"){
         <figcaption class="hand">${esc(m.note)}</figcaption></figure>`).join("");
   }
 
+  const catBox = $("#clothingCatFilters");
+  if(catBox){
+    const cats = ["all", ...new Set(C.wardrobe.map(w => w.category))];
+    catBox.innerHTML = cats.map(c =>
+      `<button type="button" class="chip ${cat===c?'active':''}" data-clothcat="${esc(c)}">${c==="all" ? "all categories ✿" : esc(c)}</button>`).join("");
+    $$("[data-clothcat]", catBox).forEach(b => b.addEventListener("click", () => renderClothing(clothingStatus, b.dataset.clothcat)));
+  }
   const list = C.wardrobe.filter(w =>
-    filter==="all" || w.status===filter || (filter==="handmade" && ((w.tags||[]).includes("handmade") || w.category==="handmade")));
+    (filter==="all" || w.status===filter || (filter==="handmade" && ((w.tags||[]).includes("handmade") || w.category==="handmade"))) &&
+    (cat==="all" || w.category===cat));
   const pillCls = { "in rotation":"status-finished", wishlist:"status-idea", making:"status-wip" };
   const pillTxt = { "in rotation":"in rotation ♡", wishlist:"wishlist 💭", making:"making 🧶" };
   $("#clothingGrid").innerHTML = list.length ? list.map(w => `
@@ -1255,6 +1292,26 @@ function isoWeekKey(d=new Date()){
   const week = 1 + Math.round((t - firstThu) / (7*86400000));
   return `${t.getUTCFullYear()}-W${week}`;
 }
+function renderGymCalendar(){
+  const box = $("#gymCalendar"); if(!box) return;
+  const logged = new Set(storeGet("mimi-gym-dates-v1", []));
+  const now = new Date();
+  const y = now.getFullYear(), mo = now.getMonth();
+  const first = new Date(y, mo, 1);
+  let startDay = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(y, mo+1, 0).getDate();
+  const tk = todayKey();
+  let html = `<p class="hand" style="font-size:20px;color:var(--pink);text-align:center;margin:4px 0 8px">${now.toLocaleDateString(undefined,{month:"long",year:"numeric"})} — logged days 💪</p><div class="gym-cal-grid">`;
+  ["M","T","W","T","F","S","S"].forEach(dn => html += `<span class="gym-cal-dow">${dn}</span>`);
+  for(let k=0;k<startDay;k++) html += `<span class="gym-cal-day empty"></span>`;
+  for(let day=1; day<=daysInMonth; day++){
+    const key = `${y}-${String(mo+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const cls = logged.has(key) ? "done" : "";
+    html += `<span class="gym-cal-day ${cls} ${key===tk?'today':''}" title="${key}">${logged.has(key)?"♡":day}</span>`;
+  }
+  html += `</div><p class="hand" style="font-size:16px;color:var(--ink-soft);text-align:center;margin-top:4px">♡ = workout logged</p>`;
+  box.innerHTML = html;
+}
 function renderGym(){
   const G = D.gym; if(!G) return;
   $("#gymIntro").textContent = G.intro;
@@ -1274,7 +1331,7 @@ function renderGym(){
     while(has(d)){ streak++; d.setDate(d.getDate()-1); }
     $("#gymStreakNote").textContent = streak ? `🔥 ${streak}-day streak — keep it alive!` : "log a workout to start a streak ♡";
   };
-  paintWeek();
+  paintWeek(); renderGymCalendar();
   $("#logWorkoutBtn").addEventListener("click", e => {
     const tk = todayKey();
     if(dates.includes(tk)){ $("#logNote").textContent = "already logged today — strong girl behaviour 💪"; confettiBurst(e.clientX, e.clientY); return; }
@@ -1285,7 +1342,7 @@ function renderGym(){
     const sched = storeGet("mimi-gym-sched-v2", {});
     sched[wk] = sched[wk] || {}; sched[wk][dayNames[new Date().getDay()]] = true;
     storeSet("mimi-gym-sched-v2", sched);
-    paintWeek(); renderGymSchedule();
+    paintWeek(); renderGymCalendar(); renderGymSchedule();
     $("#logNote").textContent = ["session logged! future you says thanks ♡","strong girl era: active 🔥","that’s another one in the bank 💪"][Math.floor(Math.random()*3)];
     confettiBurst(e.clientX, e.clientY);
   });
@@ -1615,10 +1672,141 @@ function initTravelRegions(){
   }));
 }
 
+/* ============================================================
+   v0.3 — site-wide search, scroll toys, share, deep links
+   ============================================================ */
+function siteSearchItems(){
+  const items = [];
+  const add = (title, sub, page, kw="") => items.push({ title, sub, page, hay: `${title} ${sub} ${kw}`.toLowerCase() });
+  (D.cats||[]).forEach(c => add(`${c.emoji} ${c.name}`, c.title, "cats.html", `${c.breed} ${c.personality.join(" ")}`));
+  (D.posts||[]).forEach(p => add(p.title, `📓 journal · ${p.date}`, "journal.html", (p.tags||[]).join(" ")));
+  (D.projects||[]).forEach(p => add(p.title, `🧶 ${p.type} · ${p.status}`, "crafts.html", p.desc));
+  if(D.hobbies?.rollerskating) add("🛼 Rollerskating", D.hobbies.rollerskating.level, "hobbies.html", "skates tricks gear");
+  (D.hobbies?.creative||[]).forEach(c => add(`${c.emoji} ${c.title}`, c.current, "hobbies.html", c.desc));
+  (D.watching||[]).forEach(x => add(`${x.emoji} ${x.title}`, `🍿 ${x.type} · ${x.status}`, "watching.html", x.note));
+  (D.books||[]).forEach(b => add(`${b.emoji} ${b.title}`, `📚 ${b.author} · ${b.status}`, "books.html", b.note));
+  (D.shopping||[]).forEach(s => add(`${s.emoji} ${s.name}`, `🛍️ ${s.status} · ${s.price}`, "shopping.html", (s.tags||[]).join(" ")));
+  (D.clothing?.wardrobe||[]).forEach(w => add(`${w.emoji} ${w.name}`, `👗 ${w.category} · ${w.status}`, "clothing.html", w.note));
+  (D.clothing?.inspoBoards||[]).forEach(b => add(b.title, "👗 outfit inspo board", "clothing.html", b.vibe));
+  (D.diet?.meals||[]).forEach(m => add(`${m.emoji} ${m.title}`, `🍓 ${m.when} favourite`, "diet.html", m.note));
+  (D.gym?.milestones||[]).forEach(m => add(m.name, `💪 gym · ${m.current}/${m.goal} ${m.unit}`, "gym.html", "progress pr"));
+  (D.apartment?.rooms||[]).forEach(r => add(`${r.emoji} ${r.name}`, `🏠 apartment · ${r.progress}%`, "apartment.html", r.desc));
+  (D.travels?.trips||[]).forEach(t => add(`${t.emoji} ${t.place}`, `✈️ ${t.country} · ${t.region||""} · ${t.status}`, "travels.html", t.highlight));
+  (D.gallery||[]).forEach(g => add(g.caption, `📸 photo${g.place ? " · " + g.place : ""}`, "gallery.html", g.album||""));
+  (D.loveLetters||[]).forEach(l => add(`${l.emoji} ${l.title}`, "💌 love letter", "forever.html", l.text));
+  return items;
+}
+let searchLastFocus = null;
+function initSiteSearch(){
+  const nav = $(".nav"); if(!nav) return;
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "nav-search-btn"; btn.id = "siteSearchBtn";
+  btn.setAttribute("aria-label", "Search the whole site (Control K)");
+  btn.innerHTML = '🔍 <span>search</span><kbd>Ctrl K</kbd>';
+  const switcher = $("#themeSwitcher");
+  if(switcher) switcher.after(btn); else nav.appendChild(btn);
+
+  const overlay = document.createElement("div");
+  overlay.className = "search-overlay"; overlay.id = "siteSearchOverlay"; overlay.setAttribute("aria-hidden","true");
+  overlay.innerHTML = `
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-panel" role="dialog" aria-modal="true" aria-label="Site search">
+      <button type="button" class="modal-x" data-search-close aria-label="Close search">✕</button>
+      <div class="search-box big">
+        <span>🔍</span>
+        <input id="siteSearchInput" type="search" placeholder="search cats, crochet, trips, outfits…" aria-label="Search the site" />
+      </div>
+      <div class="search-results" id="siteSearchResults"></div>
+      <p class="hand" style="font-size:17px;color:var(--ink-soft);text-align:center;margin-top:8px">tip: press Ctrl/⌘ + K anywhere ♡</p>
+    </div>`;
+  document.body.appendChild(overlay);
+  const input = $("#siteSearchInput"), results = $("#siteSearchResults");
+  const renderResults = q => {
+    q = (q || "").trim().toLowerCase();
+    if(!q){
+      results.innerHTML = `<p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">try “cats”, “skating”, “paris”, “cardigan”, “gym”… ♡</p>`;
+      return;
+    }
+    const hits = siteSearchItems().filter(it => it.hay.includes(q)).slice(0, 14);
+    results.innerHTML = hits.length ? hits.map(it =>
+      `<a class="search-hit" href="${it.page}"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></a>`).join("")
+      : `<p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">nothing found for “${esc(q)}” — try another word ♡</p>`;
+  };
+  const open = () => {
+    searchLastFocus = document.activeElement;
+    overlay.classList.add("open"); overlay.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+    renderResults(input.value);
+    setTimeout(() => input.focus(), 30);
+  };
+  const close = () => {
+    overlay.classList.remove("open"); overlay.setAttribute("aria-hidden","true");
+    document.body.style.overflow = "";
+    if(searchLastFocus) searchLastFocus.focus();
+  };
+  btn.addEventListener("click", open);
+  $$("[data-search-close]", overlay).forEach(el => el.addEventListener("click", close));
+  input.addEventListener("input", () => renderResults(input.value));
+  document.addEventListener("keydown", e => {
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); overlay.classList.contains("open") ? close() : open(); }
+    if(e.key === "Escape" && overlay.classList.contains("open")) close();
+  });
+  renderResults("");
+}
+function initSiteChrome(){
+  const main = $("main");
+  if(main && !main.id) main.id = "main";
+  const skip = document.createElement("a");
+  skip.className = "skip-link"; skip.href = "#main"; skip.textContent = "skip to content ♡";
+  document.body.prepend(skip);
+
+  const footerEdit = $(".footer-edit");
+  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.0 ♡";
+
+  const footerLinks = $(".footer-links");
+  if(footerLinks && !$("#footerShareBtn")){
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button"; shareBtn.id = "footerShareBtn"; shareBtn.className = "footer-share";
+    shareBtn.textContent = " · share this page ♡";
+    shareBtn.addEventListener("click", async () => {
+      const url = location.href;
+      if(navigator.share){
+        try { await navigator.share({ title: document.title, url }); return; } catch(e){ if(e.name === "AbortError") return; }
+      }
+      try { await navigator.clipboard.writeText(url); shareBtn.textContent = " · link copied! ♡"; setTimeout(() => shareBtn.textContent = " · share this page ♡", 2200); } catch(e){}
+    });
+    footerLinks.appendChild(shareBtn);
+  }
+
+  const bar = document.createElement("div"); bar.id = "readProgress"; bar.setAttribute("aria-hidden","true");
+  document.body.appendChild(bar);
+  const backTop = document.createElement("button");
+  backTop.type = "button"; backTop.id = "backTop"; backTop.textContent = "↑ top";
+  backTop.setAttribute("aria-label", "Back to top");
+  backTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: REDUCED_MOTION() ? "auto" : "smooth" }));
+  document.body.appendChild(backTop);
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
+    backTop.classList.toggle("show", scrollY > 600);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  initSiteSearch();
+}
+function initCatDeepLink(){
+  const m = location.hash.match(/^#cat-([a-z0-9-]+)$/);
+  if(!m) return;
+  const i = D.cats.findIndex(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g,'-') === m[1]);
+  if(i >= 0) setTimeout(() => openCat(i), 400);
+}
+
 /* ---------- Boot ---------- */
 initThemes();
 markActiveNav();
-if(has("catsGrid")) renderCats();
+initSiteChrome();
+if(has("catsGrid")){ renderCats(); initCatDeepLink(); }
 if(has("catCamBox")) renderCatExtras();
 if(has("journalGrid")) renderJournal();
 if(has("projectsGrid")) renderProjects();
