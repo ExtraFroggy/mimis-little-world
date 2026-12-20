@@ -2,6 +2,32 @@
 
 All notable changes to Her Little World. Versioning: git tags `vX.Y.Z`.
 
+## v0.3.1 — hotfix: never a blank page again
+
+- **Fixed the blank-page bug** 🔧. On days when a birthday countdown reaches 0
+  (like Miso's on Dec 20), an unprotected `sessionStorage` read in
+  `tickCountdowns()` threw a `SecurityError` in browsers/previews that block
+  site storage. That aborted the rest of the boot sequence *before* the
+  scroll-reveal observer was set up — so every `.reveal` section stayed at
+  `opacity: 0` and pages looked empty (only the marquee, hard-coded cards and
+  floating buttons remained).
+  - Every storage access (including `sessionStorage`) is now wrapped safely,
+    and saved data falls back to an in-memory store when storage is blocked —
+    gym logs, guestbook notes, hearts, routines and the rest keep working
+    for the visit instead of silently failing.
+  - Scroll-reveal is now progressive enhancement: content is **visible by
+    default** and is only hidden for the animation after JS has armed the
+    observer (`html.js-reveal`). Reduced motion, a missing
+    `IntersectionObserver`, a silent observer or an uncaught script error all
+    reveal everything instead of leaving it hidden.
+  - The boot sequence is isolated per feature (`boot()`): if one feature
+    fails, the rest of the site still renders.
+  - A corrupt/partial editor override now falls back to `data.js` instead of
+    breaking the script; editor `sessionStorage` calls are guarded too.
+  - Regression-tested across all 19 pages with storage blocked, without
+    `IntersectionObserver`, with reduced motion, and with an intentionally
+    sabotaged boot feature.
+
 ## v0.3.0 — search, polish & editor upgrade
 
 - **Global search** 🔍 — nav button (or Ctrl/⌘+K) searches every section:

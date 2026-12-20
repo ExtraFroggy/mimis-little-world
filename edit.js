@@ -8,13 +8,17 @@ const EDIT_PASSWORD = "mimi123"; // ← change me!
 let D = window.SITE_DATA;
 try {
   const o = localStorage.getItem("mimi-site-data-override-v1");
-  if(o) D = JSON.parse(o);
+  const parsed = o ? JSON.parse(o) : null;
+  if(parsed && typeof parsed === "object" && parsed.profile && Array.isArray(parsed.cats) && Array.isArray(parsed.posts)) D = parsed;
 } catch(e){}
 
 const $ = id => document.getElementById(id);
 // match the site's pink/purple theme choice
 try { if(JSON.parse(localStorage.getItem("mimi-theme-v1") || '""') === "lavender") document.body.dataset.theme = "lavender"; } catch(e){}
 const save = () => { try{ localStorage.setItem("mimi-site-data-override-v1", JSON.stringify(D)); }catch(e){} };
+/* storage can throw when cookies/site data are blocked — never let that break the editor */
+const sessionGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
+const sessionSet = (k, v) => { try{ sessionStorage.setItem(k, v); }catch(e){} };
 const say = msg => { $("savedMsg").textContent = msg; };
 
 function fillProfile(){
@@ -67,14 +71,14 @@ $("lockForm").addEventListener("submit", e => {
   if($("pw").value === EDIT_PASSWORD){
     $("lockCard").style.display = "none";
     $("editor").style.display = "";
-    sessionStorage.setItem("mimi-edit-ok", "1");
+    sessionSet("mimi-edit-ok", "1");
     fillProfile(); renderCatEditor(); renderPostEditor();
     say("welcome in! ♡ everything you save shows on the site instantly (in this browser)");
   } else {
     $("lockMsg").textContent = "wrong password — hint: it's the demo one below ♡";
   }
 });
-if(sessionStorage.getItem("mimi-edit-ok") === "1"){
+if(sessionGet("mimi-edit-ok") === "1"){
   $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile(); renderCatEditor(); renderPostEditor();
 }
 

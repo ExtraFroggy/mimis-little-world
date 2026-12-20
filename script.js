@@ -6,14 +6,16 @@
 let D = window.SITE_DATA;
 try {
   const override = localStorage.getItem("mimi-site-data-override-v1");
-  if(override) D = JSON.parse(override);
+  const parsed = override ? JSON.parse(override) : null;
+  /* only trust a saved override that actually looks like the site data */
+  if(parsed && typeof parsed === "object" && parsed.profile && Array.isArray(parsed.cats) && Array.isArray(parsed.posts)) D = parsed;
 } catch(e){}
 const $  = (s, el=document) => el.querySelector(s);
 const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- Profile / Hero ---------- */
-(function initProfile(){
+function initProfile(){
   const p = D.profile;
   if(!document.getElementById("heroName")){
     const bn = $("#brandName"); if(bn) bn.textContent = p.name;
@@ -61,11 +63,24 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
   const words = ["crochet ✿","knitting ♡","cats 🐱","books 📚","movies 🍿","skincare ✨","yummy food 🍓","shopping 🛍️","cozy days 🧸","handmade with love 🎀"];
   const seq = [...words, ...words];
   $("#marqueeTrack").innerHTML = seq.map(w => `<span>${esc(w)}</span><span>✿</span>`).join("");
-})();
+}
+boot("profile", initProfile);
 
 /* ---------- Shared helpers (Level 2) ---------- */
-function storeGet(k, fb){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } }
-function storeSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* in-memory copy of saved data: if the browser blocks storage (private/sandboxed
+   preview/strict privacy), everything still works for the rest of the visit */
+const memStore = {};
+function storeGet(k, fb){
+  try{ const v = localStorage.getItem(k); if(v) return JSON.parse(v); }catch(e){}
+  return Object.prototype.hasOwnProperty.call(memStore, k) ? JSON.parse(memStore[k]) : fb;
+}
+function storeSet(k, v){
+  const s = JSON.stringify(v); memStore[k] = s;
+  try{ localStorage.setItem(k, s); }catch(e){}
+}
+/* sessionStorage can throw too (blocked cookies, sandboxed preview, strict privacy) */
+function sessionGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+function sessionSet(k, v){ try{ sessionStorage.setItem(k, v); }catch(e){} }
 function todayKey(){ return new Date().toISOString().slice(0,10); }
 function nextOccurrence(iso){
   if(!iso) return null;
@@ -172,7 +187,8 @@ function openCat(i){
   document.body.style.overflow = "hidden"; focusInto(m);
 }
 function closeCat(){
-  const m = $("#catModal"); m.classList.remove("open"); m.setAttribute("aria-hidden","true");
+  const m = $("#catModal"); if(!m) return;
+  m.classList.remove("open"); m.setAttribute("aria-hidden","true");
   document.body.style.overflow = ""; restoreFocus();
 }
 $$("#catModal [data-close]").forEach(el => el.addEventListener("click", closeCat));
@@ -553,11 +569,8 @@ function sbFetch(path, opts={}){
       "Content-Type": "application/json", Prefer: "return=representation", ...(opts.headers||{}) }
   });
 }
-function getNotes(){
-  try { const raw = localStorage.getItem(GB_KEY); if(raw) return JSON.parse(raw); } catch(e){}
-  return [...seedNotes];
-}
-function saveNotes(n){ try{ localStorage.setItem(GB_KEY, JSON.stringify(n)); }catch(e){} }
+function getNotes(){ return storeGet(GB_KEY, null) || [...seedNotes]; }
+function saveNotes(n){ storeSet(GB_KEY, n); }
 async function loadGuestbook(){
   const status = $("#backendStatus");
   if(backendOn()){
@@ -646,19 +659,48 @@ document.addEventListener("mousemove", e => {
   setTimeout(() => s.remove(), 820);
 });
 
-/* ---------- Scroll reveal + nav active ---------- */
-const io = new IntersectionObserver(entries => {
+/* ---------- Scroll reveal + nav active ----------
+   Content is VISIBLE by default; it is only hidden for the scroll animation after
+   JS has successfully armed the observer (html.js-reveal). If anything goes wrong
+   (unsupported browser, reduced motion, a script error, blocked storage) the
+   content is shown anyway — it can never be left invisible. */
+const io = (typeof IntersectionObserver === "function") ? new IntersectionObserver(entries => {
   entries.forEach(en => { if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target);} });
-}, { threshold: .12 });
-function watchReveals(){ $$(".reveal:not(.in)").forEach(el => io.observe(el)); }
+}, { threshold: .05 }) : null;
+function revealEverything(){
+  $$(".reveal").forEach(el => el.classList.add("in"));
+  document.documentElement.classList.remove("js-reveal");
+}
+function watchReveals(){
+  const els = $$(".reveal:not(.in)");
+  if(!els.length) return;
+  if(!io || REDUCED_MOTION()){ revealEverything(); return; }
+  document.documentElement.classList.add("js-reveal");
+  els.forEach(el => io.observe(el));
+  // belt-and-braces: even if the observer stays silent, anything at/above the viewport shows up
+  const sweep = () => {
+    let left = 0;
+    els.forEach(el => {
+      if(el.classList.contains("in")) return;
+      if(el.getBoundingClientRect().top < innerHeight + 40){ el.classList.add("in"); io.unobserve(el); }
+      else left++;
+    });
+    if(!left){ removeEventListener("scroll", sweep); removeEventListener("resize", sweep); }
+  };
+  setTimeout(sweep, 1200);
+  addEventListener("scroll", sweep, { passive: true });
+  addEventListener("resize", sweep);
+}
+/* any unexpected uncaught error must never leave sections hidden */
+addEventListener("error", revealEverything);
 
-const navIO = new IntersectionObserver(entries => {
+const navIO = (typeof IntersectionObserver === "function") ? new IntersectionObserver(entries => {
   entries.forEach(en => {
     if(en.isIntersecting){
       $$(".nav-links a").forEach(a => { const h = a.getAttribute("href")||""; if(h.startsWith("#")) a.classList.toggle("active", h === "#"+en.target.id); });
     }
   });
-}, { rootMargin: "-40% 0px -55% 0px" });
+}, { rootMargin: "-40% 0px -55% 0px" }) : { observe(){} };
 
 /* ---------- Mobile nav ---------- */
 $("#navToggle")?.addEventListener("click", () => $("#navLinks").classList.toggle("open"));
@@ -950,8 +992,8 @@ function tickCountdowns(){
   }
   // birthday celebration!
   items.filter(x => x.label.includes("birthday")).forEach(x => {
-    if(daysUntil(x.iso) === 0 && !sessionStorage.getItem("bday-"+x.label)){
-      sessionStorage.setItem("bday-"+x.label, "1");
+    if(daysUntil(x.iso) === 0 && !sessionGet("bday-"+x.label)){
+      sessionSet("bday-"+x.label, "1");
       confettiBurst(innerWidth/2, innerHeight/3);
       setTimeout(() => confettiBurst(innerWidth/3, innerHeight/2), 500);
     }
@@ -1761,7 +1803,7 @@ function initSiteChrome(){
   document.body.prepend(skip);
 
   const footerEdit = $(".footer-edit");
-  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.0 ♡";
+  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.1 ♡";
 
   const footerLinks = $(".footer-links");
   if(footerLinks && !$("#footerShareBtn")){
@@ -1802,46 +1844,57 @@ function initCatDeepLink(){
   if(i >= 0) setTimeout(() => openCat(i), 400);
 }
 
-/* ---------- Boot ---------- */
-initThemes();
-markActiveNav();
-initSiteChrome();
-if(has("catsGrid")){ renderCats(); initCatDeepLink(); }
-if(has("catCamBox")) renderCatExtras();
-if(has("journalGrid")) renderJournal();
-if(has("projectsGrid")) renderProjects();
-if(has("watchGrid")) renderWatching();
-if(has("booksGrid")) renderBooks();
-if(has("shopGrid")) renderShop();
-if(has("routineSteps")) renderRoutine("am");
-if(has("routineIntro")) renderRoutineStatic();
-if(has("dietMeals")) renderDiet();
-if(has("plannerGrid")) renderPlanner();
-if(has("skateImg")) renderHobbies();
-if(has("clothingGrid")) renderClothing();
-if(has("gymSchedule")) renderGym();
-if(has("roomPanel")) renderApartment();
-if(has("fridgeList")) renderFridge();
-if(has("travelGrid")){ renderTravels(); initTravelRegions(); }
-if(has("galleryGrid")){ renderGallery(); renderGalleryFilters(); }
-if(has("memoryGrid")) renderMemoryMap();
-if(has("timeline")) renderGetToKnow();
-if(has("lettersGrid")) renderForever();
-if(has("jarDraw")) initJar();
-if(has("counterProject")) initCraftTools();
-if(has("shareWishlist")) initShopShare();
-initMascot();
-initMusic();
-initDraggableStickers();
-initHeartHunt();
-tickCountdowns();
-setInterval(tickCountdowns, 60000);
-if(has("guestBoard")) loadGuestbook();
-wireFilters("projectFilters", renderProjects);
-wireFilters("watchingFilters", renderWatching);
-wireFilters("bookFilters", renderBooks);
-wireFilters("shopFilters", renderShop);
-wireFilters("clothingFilters", renderClothing);
-wireFilters("travelFilters", renderTravels);
-watchReveals();
-$$("section[id]").forEach(s => navIO.observe(s));
+/* ---------- Boot ----------
+   Every step is isolated: if one feature fails (blocked storage, a browser quirk,
+   anything), the rest of the site still renders and works. */
+function boot(label, fn){
+  try { fn(); }
+  catch(err){ console.warn(`[Mimi's Little World] "${label}" failed to start:`, err); }
+}
+boot("themes", initThemes);
+boot("active nav link", markActiveNav);
+boot("site chrome", initSiteChrome);
+boot("cats", () => { if(has("catsGrid")){ renderCats(); initCatDeepLink(); } });
+boot("cat corner", () => { if(has("catCamBox")) renderCatExtras(); });
+boot("journal", () => { if(has("journalGrid")) renderJournal(); });
+boot("crochet projects", () => { if(has("projectsGrid")) renderProjects(); });
+boot("watching list", () => { if(has("watchGrid")) renderWatching(); });
+boot("bookshelf", () => { if(has("booksGrid")) renderBooks(); });
+boot("shopping", () => { if(has("shopGrid")) renderShop(); });
+boot("face routine", () => { if(has("routineSteps")) renderRoutine("am"); });
+boot("routine intro", () => { if(has("routineIntro")) renderRoutineStatic(); });
+boot("meals & planner", () => { if(has("dietMeals")) renderDiet(); });
+boot("meal planner", () => { if(has("plannerGrid")) renderPlanner(); });
+boot("hobbies", () => { if(has("skateImg")) renderHobbies(); });
+boot("clothing", () => { if(has("clothingGrid")) renderClothing(); });
+boot("gym", () => { if(has("gymSchedule")) renderGym(); });
+boot("apartment", () => { if(has("roomPanel")) renderApartment(); });
+boot("fridge", () => { if(has("fridgeList")) renderFridge(); });
+boot("travels", () => { if(has("travelGrid")){ renderTravels(); initTravelRegions(); } });
+boot("gallery", () => { if(has("galleryGrid")){ renderGallery(); renderGalleryFilters(); } });
+boot("memory map", () => { if(has("memoryGrid")) renderMemoryMap(); });
+boot("get to know me", () => { if(has("timeline")) renderGetToKnow(); });
+boot("forever", () => { if(has("lettersGrid")) renderForever(); });
+boot("reasons jar", () => { if(has("jarDraw")) initJar(); });
+boot("yarn counter", () => { if(has("counterProject")) initCraftTools(); });
+boot("wishlist share", () => { if(has("shareWishlist")) initShopShare(); });
+boot("mascot", initMascot);
+boot("music", initMusic);
+boot("draggable stickers", initDraggableStickers);
+boot("heart hunt", initHeartHunt);
+boot("countdowns", () => { tickCountdowns(); setInterval(tickCountdowns, 60000); });
+boot("guestbook", () => { if(has("guestBoard")) loadGuestbook(); });
+boot("filters", () => {
+  wireFilters("projectFilters", renderProjects);
+  wireFilters("watchingFilters", renderWatching);
+  wireFilters("bookFilters", renderBooks);
+  wireFilters("shopFilters", renderShop);
+  wireFilters("clothingFilters", renderClothing);
+  wireFilters("travelFilters", renderTravels);
+});
+boot("scroll reveal", watchReveals);
+boot("section spy", () => $$("section[id]").forEach(s => navIO.observe(s)));
+/* last-resort guard: whatever happens, never leave content behind the reveal animation */
+setTimeout(() => {
+  if(typeof IntersectionObserver !== "function" || !io) revealEverything();
+}, 3000);
