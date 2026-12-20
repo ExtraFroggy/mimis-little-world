@@ -2,6 +2,22 @@
 
 All notable changes to Her Little World. Versioning: git tags `vX.Y.Z`.
 
+## v0.3.3 — installable app, cat of the day & birthday banners
+
+- **Installable on her phone** 📱: `manifest.webmanifest`, app icons
+  (192/512/maskable/apple-touch), iOS meta tags, and an offline service
+  worker (`sw.js`). Pages are network-first (always fresh) with a cached
+  fallback; assets are cache-first and refresh in the background. She can
+  "add to home screen" and the site opens like an app, even offline.
+- **Cat of the day** ⭐ on the cats page: a deterministic daily pick with
+  photo, fun fact and a link to that cat's card.
+- **Birthday banner** 🎂 on every page when it's her or a cat's birthday,
+  with confetti and a dismiss button that remembers for the day.
+- **Photo caption editing** 📸 in the phone editor: caption, place and
+  album for every gallery photo.
+- **Soft page fade** between pages (disabled for reduced-motion users).
+- **Per-page emoji favicons** (🐱 on cats, 🧶 on crochet, 💪 on gym…).
+
 ## v0.3.2 — search palette, focus trap & finishing touches
 
 - **Search palette upgrades** 🔍:

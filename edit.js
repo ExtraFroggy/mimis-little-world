@@ -65,6 +65,17 @@ function renderPostEditor(){
     D.posts.splice(+b.dataset.postdel, 1); save(); renderPostEditor(); say("post deleted");
   }));
 }
+function renderGalleryEditor(){
+  const box = $("editGalleryList"); if(!box) return;
+  box.innerHTML = D.gallery.map((g,i) => `
+    <div class="edit-row-card">
+      <div class="row">
+        <div class="field"><label>caption</label><input data-gcap="${i}" value="${String(g.caption||"").replace(/"/g,'&quot;')}" maxlength="90" /></div>
+        <div class="field"><label>place</label><input data-gplace="${i}" value="${String(g.place||"").replace(/"/g,'&quot;')}" maxlength="40" /></div>
+      </div>
+      <div class="field"><label>album</label><input data-galbm="${i}" value="${String(g.album||"").replace(/"/g,'&quot;')}" maxlength="30" /></div>
+    </div>`).join("");
+}
 
 $("lockForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -72,14 +83,14 @@ $("lockForm").addEventListener("submit", e => {
     $("lockCard").style.display = "none";
     $("editor").style.display = "";
     sessionSet("mimi-edit-ok", "1");
-    fillProfile(); renderCatEditor(); renderPostEditor();
+    fillProfile(); renderCatEditor(); renderPostEditor(); renderGalleryEditor();
     say("welcome in! ♡ everything you save shows on the site instantly (in this browser)");
   } else {
     $("lockMsg").textContent = "wrong password — hint: it's the demo one below ♡";
   }
 });
 if(sessionGet("mimi-edit-ok") === "1"){
-  $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile(); renderCatEditor(); renderPostEditor();
+  $("lockCard").style.display = "none"; $("editor").style.display = ""; fillProfile(); renderCatEditor(); renderPostEditor(); renderGalleryEditor();
 }
 
 $("profileForm").addEventListener("submit", e => {
@@ -110,6 +121,13 @@ $("saveCatsBtn")?.addEventListener("click", () => {
   document.querySelectorAll("[data-catfact]").forEach(inp => { const i = +inp.dataset.catfact; if(D.cats[i]) D.cats[i].funFact = inp.value.trim(); });
   document.querySelectorAll("[data-catbio]").forEach(inp => { const i = +inp.dataset.catbio; if(D.cats[i]) D.cats[i].bio = inp.value.trim(); });
   save(); renderCatEditor(); say("cats updated! 🐱 go check their page");
+});
+
+$("saveGalleryBtn")?.addEventListener("click", () => {
+  document.querySelectorAll("[data-gcap]").forEach(inp => { const i = +inp.dataset.gcap; if(D.gallery[i]) D.gallery[i].caption = inp.value.trim(); });
+  document.querySelectorAll("[data-gplace]").forEach(inp => { const i = +inp.dataset.gplace; if(D.gallery[i]) D.gallery[i].place = inp.value.trim(); });
+  document.querySelectorAll("[data-galbm]").forEach(inp => { const i = +inp.dataset.galbm; if(D.gallery[i]) D.gallery[i].album = inp.value.trim(); });
+  save(); say("photo captions updated! 📸 go look at the gallery");
 });
 
 $("postForm").addEventListener("submit", e => {

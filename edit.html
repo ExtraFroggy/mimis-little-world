@@ -32,6 +32,11 @@
   .del-btn{background:#ffe3e3;border:2px solid #ff8f8f;border-radius:999px;padding:6px 14px;font-family:Fredoka;font-weight:600;cursor:pointer;color:#a33}
   #lockCard{max-width:420px;margin:0 auto}
 </style>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<meta name="apple-mobile-web-app-title" content="Mimi's World" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
 </head>
 <body>
 <div class="edit-wrap">
@@ -99,6 +104,13 @@
       <span class="tape tape-mint"></span>
       <h3 class="card-title">📓 manage journal posts</h3>
       <div id="editPostsList"></div>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-yellow"></span>
+      <h3 class="card-title">📸 edit photo captions</h3>
+      <div id="editGalleryList"></div>
+      <button class="btn btn-pink small" id="saveGalleryBtn" type="button" style="margin-top:12px">save captions ♡</button>
     </article>
 
     <article class="card edit-card">

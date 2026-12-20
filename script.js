@@ -812,6 +812,47 @@ function renderQuiz(){
 }
 
 /* --- Cat cam + destroyed log --- */
+function renderCatOfDay(){
+  const box = $("#catOfDay"); if(!box || !D.cats?.length) return;
+  const idx = Math.floor(Date.now() / 86400000) % D.cats.length;
+  const c = D.cats[idx];
+  const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  box.innerHTML = `
+    <article class="card cat-of-day reveal in">
+      <span class="tape tape-lav"></span>
+      <img class="cod-photo" src="${esc(c.img)}" alt="${esc(c.name)} the cat" loading="lazy" />
+      <div class="cod-body">
+        <p class="kicker">⭐ cat of the day ⭐</p>
+        <h3>${esc(c.emoji)} ${esc(c.name)} <span class="hand">${esc(c.title)}</span></h3>
+        <p style="font-size:15px">${esc(c.funFact)}</p>
+        <a class="btn btn-pink small" href="#cat-${slug}">visit ${esc(c.name)}'s card ♡</a>
+      </div>
+    </article>`;
+}
+function initBirthdayBanner(){
+  const main = $("main"); if(!main) return;
+  const people = [
+    { name: D.profile?.name || "Mimi", iso: D.profile?.birthdayISO },
+    ...(D.cats || []).filter(c => c.birthISO).map(c => ({ name: c.name, iso: c.birthISO })),
+  ].filter(x => x.iso && daysUntil(x.iso) === 0);
+  if(!people.length) return;
+  const today = todayKey();
+  const skips = storeGet("mimi-bday-skips-v1", {});
+  const fresh = people.filter(x => !skips[`${today}-${x.name}`]);
+  if(!fresh.length) return;
+  const banner = document.createElement("div");
+  banner.className = "bday-banner";
+  banner.setAttribute("role", "status");
+  banner.innerHTML = `<span>🎂 happy birthday ${fresh.map(x => `<b>${esc(x.name)}</b>`).join(" & ")}! 🎉</span>
+    <button type="button" class="bday-x" aria-label="Dismiss birthday banner">✕</button>`;
+  main.prepend(banner);
+  confettiBurst(innerWidth / 2, 120);
+  $(".bday-x", banner).addEventListener("click", () => {
+    fresh.forEach(x => skips[`${today}-${x.name}`] = true);
+    storeSet("mimi-bday-skips-v1", skips);
+    banner.remove();
+  });
+}
 function renderCatExtras(){
   const camCat = D.cats.find(c => c.camUrl) || D.cats[0];
   $("#catCamBox").innerHTML = camCat.camUrl
@@ -1882,7 +1923,7 @@ function initSiteChrome(){
   document.body.prepend(skip);
 
   const footerEdit = $(".footer-edit");
-  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.2 ♡";
+  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.3 ♡";
 
   const footerLinks = $(".footer-links");
   if(footerLinks && !$("#footerShareBtn")){
@@ -1922,6 +1963,11 @@ function initCatDeepLink(){
   const i = D.cats.findIndex(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g,'-') === m[1]);
   if(i >= 0) setTimeout(() => openCat(i), 400);
 }
+/* ---------- Offline support (installable PWA) ---------- */
+function initServiceWorker(){
+  if(!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
 
 /* ---------- Boot ----------
    Every step is isolated: if one feature fails (blocked storage, a browser quirk,
@@ -1933,7 +1979,7 @@ function boot(label, fn){
 boot("themes", initThemes);
 boot("active nav link", markActiveNav);
 boot("site chrome", initSiteChrome);
-boot("cats", () => { if(has("catsGrid")){ renderCats(); initCatDeepLink(); } });
+boot("cats", () => { if(has("catsGrid")){ renderCats(); renderCatOfDay(); initCatDeepLink(); } });
 boot("cat corner", () => { if(has("catCamBox")) renderCatExtras(); });
 boot("journal", () => { if(has("journalGrid")) renderJournal(); });
 boot("crochet projects", () => { if(has("projectsGrid")) renderProjects(); });
@@ -1962,6 +2008,7 @@ boot("music", initMusic);
 boot("draggable stickers", initDraggableStickers);
 boot("heart hunt", initHeartHunt);
 boot("countdowns", () => { tickCountdowns(); setInterval(tickCountdowns, 60000); });
+boot("birthday banner", initBirthdayBanner);
 boot("guestbook", () => { if(has("guestBoard")) loadGuestbook(); });
 boot("filters", () => {
   wireFilters("projectFilters", renderProjects);
@@ -1973,6 +2020,7 @@ boot("filters", () => {
 });
 boot("scroll reveal", watchReveals);
 boot("section spy", () => $$("section[id]").forEach(s => navIO.observe(s)));
+boot("offline support", initServiceWorker);
 /* last-resort guard: whatever happens, never leave content behind the reveal animation */
 setTimeout(() => {
   if(typeof IntersectionObserver !== "function" || !io) revealEverything();

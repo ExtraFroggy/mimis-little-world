@@ -207,7 +207,9 @@ blank-page hotfix (storage-blocked browsers can no longer break the scroll
 reveal — content is visible by default); **v0.3.2** = search palette
 (keyboard nav, highlighting, recent searches, pages as results), modal
 focus trap, printable recipes, editor import/restore, per-page SEO meta
-and a cute 404 page. See [CHANGELOG.md](CHANGELOG.md).
+and a cute 404 page; **v0.3.3** = installable PWA (manifest, icons,
+offline service worker), cat of the day, birthday banners, gallery caption
+editing, page fade and per-page favicons. See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Putting it online
 
