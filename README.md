@@ -204,7 +204,10 @@ calendar, clothing category filters, cat deep links (`cats.html#cat-miso`),
 lightbox counter/download, accessibility polish, and an upgraded phone
 editor (edit existing cats/posts, hero photo, shop links); **v0.3.1** =
 blank-page hotfix (storage-blocked browsers can no longer break the scroll
-reveal — content is visible by default). See [CHANGELOG.md](CHANGELOG.md).
+reveal — content is visible by default); **v0.3.2** = search palette
+(keyboard nav, highlighting, recent searches, pages as results), modal
+focus trap, printable recipes, editor import/restore, per-page SEO meta
+and a cute 404 page. See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Putting it online
 

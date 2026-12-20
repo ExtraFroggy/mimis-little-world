@@ -772,8 +772,25 @@ body[data-theme="lavender"]{
 .search-results{overflow-y:auto;margin-top:16px;display:flex;flex-direction:column;gap:8px;padding-right:4px}
 .search-hit{display:flex;flex-direction:column;text-decoration:none;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 16px;transition:.15s;color:var(--ink)}
 .search-hit:hover{border-color:var(--pink);transform:translateX(3px)}
+.search-hit.active{border-color:var(--pink);background:var(--pink-pale);transform:translateX(3px)}
 .search-hit b{font-family:Fredoka;font-size:15.5px}
 .search-hit span{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.search-hit mark{background:var(--butter-pale);color:inherit;border-radius:4px;padding:0 2px}
+.search-recent{margin-bottom:10px}
+.search-recent p{font-size:20px;color:var(--ink-soft);margin-bottom:6px}
+.search-recent-chips{display:flex;flex-wrap:wrap;gap:8px}
+
+/* recipe printing */
+@media print{
+  body.print-recipe *{visibility:hidden}
+  body.print-recipe #recipeModal, body.print-recipe #recipeModal *{visibility:visible}
+  body.print-recipe #recipeModal{position:absolute;inset:0;display:block;padding:0;background:#fff}
+  body.print-recipe #recipeModal .modal-backdrop,
+  body.print-recipe #recipeModal .modal-x,
+  body.print-recipe #recipeModal .print-recipe-btn{display:none!important}
+  body.print-recipe #recipeModal .modal-card{box-shadow:none;border:none;max-height:none;overflow:visible;max-width:100%}
+  body.print-recipe #recipeModal .modal-cols{display:block}
+}
 
 /* gym calendar */
 .gym-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}

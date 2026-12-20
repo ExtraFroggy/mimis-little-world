@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>edit her world ✏️</title>
+<title>Edit the Site ✏️ ✿ Mimi's Little World</title>
+<meta name="description" content="Mimi's little editor ✏️ update the site from your phone." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Edit the Site ✏️ ✿ Mimi's Little World" />
+<meta property="og:site_name" content="Mimi's Little World" />
+<meta property="og:description" content="Mimi's little editor ✏️ update the site from your phone." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Edit the Site ✏️ ✿ Mimi's Little World" />
+<meta name="twitter:description" content="Mimi's little editor ✏️ update the site from your phone." />
+<meta name="theme-color" content="#ffc7dd" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✏️</text></svg>" />
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
@@ -138,6 +147,15 @@
         <div class="field"><label>a little note</label><textarea id="q-note" rows="2"></textarea></div>
         <button class="btn btn-pink small" type="submit">add it ✿</button>
       </form>
+    </article>
+
+    <article class="card edit-card">
+      <span class="tape tape-mint"></span>
+      <h3 class="card-title">📥 import / restore</h3>
+      <p class="hand note">paste an exported data.js (or plain JSON) below, or pick the file:</p>
+      <div class="field" style="margin-top:10px"><input type="file" id="importFile" accept=".js,.json,.txt" /></div>
+      <div class="field"><textarea id="importData" rows="4" placeholder="window.SITE_DATA = { … };"></textarea></div>
+      <button class="btn btn-pink small" id="importBtn" type="button">import &amp; replace everything ♡</button>
     </article>
 
     <div class="edit-actions">

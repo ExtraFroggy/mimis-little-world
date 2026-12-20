@@ -187,7 +187,7 @@ function openCat(i){
   document.body.style.overflow = "hidden"; focusInto(m);
 }
 function closeCat(){
-  const m = $("#catModal"); if(!m) return;
+  const m = $("#catModal"); if(!m || !m.classList.contains("open")) return;
   m.classList.remove("open"); m.setAttribute("aria-hidden","true");
   document.body.style.overflow = ""; restoreFocus();
 }
@@ -246,7 +246,7 @@ function openPost(i){
   document.body.style.overflow = "hidden"; focusInto(m);
 }
 function closePost(){
-  const m = $("#postModal"); if(!m) return;
+  const m = $("#postModal"); if(!m || !m.classList.contains("open")) return;
   m.classList.remove("open"); m.setAttribute("aria-hidden","true"); document.body.style.overflow = ""; restoreFocus();
 }
 $$("#postModal [data-close-post]").forEach(el => el.addEventListener("click", closePost));
@@ -535,7 +535,8 @@ function openLB(i){
   document.body.style.overflow = "hidden"; focusInto(lb);
 }
 function closeLB(){
-  const lb = $("#lightbox"); lb.classList.remove("open"); lb.setAttribute("aria-hidden","true");
+  const lb = $("#lightbox"); if(!lb || !lb.classList.contains("open")) return;
+  lb.classList.remove("open"); lb.setAttribute("aria-hidden","true");
   document.body.style.overflow = ""; restoreFocus();
 }
 function stepLB(dir){
@@ -720,6 +721,18 @@ function restoreFocus(){
   if(lastFocusedEl && document.contains(lastFocusedEl)) lastFocusedEl.focus();
   lastFocusedEl = null;
 }
+/* keep Tab inside whichever modal/overlay is open */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function topOverlay(){ return $$(".modal.open, .lightbox.open, .search-overlay.open").pop() || null; }
+document.addEventListener("keydown", e => {
+  if(e.key !== "Tab") return;
+  const box = topOverlay(); if(!box) return;
+  const els = $$(FOCUSABLE, box); if(!els.length) return;
+  const first = els[0], last = els[els.length - 1];
+  if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  else if(!box.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+});
 function markActiveNav(){
   const page = location.pathname.split("/").pop() || "index.html";
   $$(".nav-links a").forEach(a => {
@@ -918,11 +931,19 @@ function openRecipe(i){
   $("#recipeMeta").textContent = `serves ${m.serves||"1"} · ${m.time||"quick"} · click outside to close`;
   $("#recipeIngredients").innerHTML = (m.ingredients||[]).map(x=>`<li style="margin-bottom:5px">${esc(x)}</li>`).join("");
   $("#recipeSteps").innerHTML = (m.steps||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  const card = $("#recipeModal .modal-card");
+  if(card && !$("#printRecipeBtn")){
+    const pb = document.createElement("button");
+    pb.type = "button"; pb.id = "printRecipeBtn"; pb.className = "btn btn-ghost small print-recipe-btn";
+    pb.textContent = "🖨 print this recipe ♡";
+    pb.addEventListener("click", () => { document.body.classList.add("print-recipe"); window.print(); });
+    card.appendChild(pb);
+  }
   const md = $("#recipeModal"); md.classList.add("open"); md.setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden"; focusInto(md);
 }
 function closeRecipe(){
-  const md = $("#recipeModal"); if(!md) return;
+  const md = $("#recipeModal"); if(!md || !md.classList.contains("open")) return;
   md.classList.remove("open"); md.setAttribute("aria-hidden","true"); document.body.style.overflow = ""; restoreFocus();
 }
 $$("#recipeModal [data-close-recipe]").forEach(el => el.addEventListener("click", closeRecipe));
@@ -1151,6 +1172,7 @@ function initHeartHunt(){
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closePost(); closeRecipe(); }
 });
+addEventListener("afterprint", () => document.body.classList.remove("print-recipe"));
 
 /* ============================================================
    LEVEL 3 — hobbies, clothing, gym, apartment, fridge, travels
@@ -1717,9 +1739,31 @@ function initTravelRegions(){
 /* ============================================================
    v0.3 — site-wide search, scroll toys, share, deep links
    ============================================================ */
+const SITE_PAGES = [
+  ["index.html","🏠","home","welcome intro about me get to know me quiz explore hub start"],
+  ["cats.html","🐱","cats","Miso Suki Tofu cat cam pet crimes biography"],
+  ["journal.html","📓","journal","posts diary moods tags calendar"],
+  ["crafts.html","🧶","crochet & knitting","projects wips yarn stash row counter makes"],
+  ["hobbies.html","🛼","hobbies","rollerskating journaling drawing painting creative"],
+  ["watching.html","🍿","watching","movies shows anime ratings"],
+  ["books.html","📚","bookshelf","books read reading to-read pile"],
+  ["shopping.html","🛍️","shopping haul","bought wishlist wishlist share"],
+  ["clothing.html","👗","clothes & style","wardrobe outfit inspo boards mood board"],
+  ["routine.html","🧖‍♀️","face routine","skincare am pm steps streak"],
+  ["diet.html","🍓","yums & recipes","meals planner grocery list favourites"],
+  ["gym.html","💪","gym progress","milestones weekly split streak calendar workouts"],
+  ["apartment.html","🏠","the apartment","rooms moodboards wishlists home"],
+  ["fridge.html","🧲","fridge & pantry","stock expiring notes"],
+  ["gallery.html","📸","photo scrapbook","photos albums memories lightbox"],
+  ["travels.html","✈️","travels","trips map Europe Asia Africa visited wishlist dream"],
+  ["forever.html","💌","forever","countdowns love letters reasons jar"],
+  ["guestbook.html","🎀","guestbook","leave a note board"],
+  ["edit.html","✏️","edit the site","phone editor update from your phone"],
+];
 function siteSearchItems(){
   const items = [];
   const add = (title, sub, page, kw="") => items.push({ title, sub, page, hay: `${title} ${sub} ${kw}`.toLowerCase() });
+  SITE_PAGES.forEach(([page, emoji, label, kw]) => add(`${emoji} ${label}`, "📄 page · go there", page, kw));
   (D.cats||[]).forEach(c => add(`${c.emoji} ${c.name}`, c.title, "cats.html", `${c.breed} ${c.personality.join(" ")}`));
   (D.posts||[]).forEach(p => add(p.title, `📓 journal · ${p.date}`, "journal.html", (p.tags||[]).join(" ")));
   (D.projects||[]).forEach(p => add(p.title, `🧶 ${p.type} · ${p.status}`, "crafts.html", p.desc));
@@ -1738,7 +1782,20 @@ function siteSearchItems(){
   (D.loveLetters||[]).forEach(l => add(`${l.emoji} ${l.title}`, "💌 love letter", "forever.html", l.text));
   return items;
 }
-let searchLastFocus = null;
+let searchLastFocus = null, searchActive = -1;
+function recentSearches(){ return storeGet("mimi-search-recent-v1", []); }
+function rememberSearch(q){
+  q = (q || "").trim(); if(!q) return;
+  const list = recentSearches().filter(x => x.toLowerCase() !== q.toLowerCase());
+  list.unshift(q); storeSet("mimi-search-recent-v1", list.slice(0, 5));
+}
+function hlSearch(text, q){
+  const src = String(text ?? "");
+  if(!q) return esc(src);
+  const i = src.toLowerCase().indexOf(q);
+  if(i < 0) return esc(src);
+  return esc(src.slice(0, i)) + "<mark>" + esc(src.slice(i, i + q.length)) + "</mark>" + esc(src.slice(i + q.length));
+}
 function initSiteSearch(){
   const nav = $(".nav"); if(!nav) return;
   const btn = document.createElement("button");
@@ -1756,23 +1813,31 @@ function initSiteSearch(){
       <button type="button" class="modal-x" data-search-close aria-label="Close search">✕</button>
       <div class="search-box big">
         <span>🔍</span>
-        <input id="siteSearchInput" type="search" placeholder="search cats, crochet, trips, outfits…" aria-label="Search the site" />
+        <input id="siteSearchInput" type="search" placeholder="search cats, crochet, trips, outfits…" aria-label="Search the site" autocomplete="off" />
       </div>
       <div class="search-results" id="siteSearchResults"></div>
-      <p class="hand" style="font-size:17px;color:var(--ink-soft);text-align:center;margin-top:8px">tip: press Ctrl/⌘ + K anywhere ♡</p>
+      <p class="hand" style="font-size:17px;color:var(--ink-soft);text-align:center;margin-top:8px">↑↓ to pick · enter to go · esc to close ♡</p>
     </div>`;
   document.body.appendChild(overlay);
   const input = $("#siteSearchInput"), results = $("#siteSearchResults");
   const renderResults = q => {
-    q = (q || "").trim().toLowerCase();
-    if(!q){
-      results.innerHTML = `<p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">try “cats”, “skating”, “paris”, “cardigan”, “gym”… ♡</p>`;
+    searchActive = -1;
+    const raw = (q || "").trim(), ql = raw.toLowerCase();
+    if(!ql){
+      const recent = recentSearches();
+      results.innerHTML = `
+        ${recent.length ? `<div class="search-recent"><p class="hand">recent searches ♡</p><div class="search-recent-chips">${recent.map(r => `<button type="button" class="chip" data-recent="${esc(r)}">${esc(r)}</button>`).join("")}</div></div>` : ""}
+        <p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">try “cats”, “skating”, “paris”, “cardigan”, “gym”… ♡</p>`;
+      $$("[data-recent]", results).forEach(b => b.addEventListener("click", () => { input.value = b.dataset.recent; renderResults(input.value); input.focus(); }));
       return;
     }
-    const hits = siteSearchItems().filter(it => it.hay.includes(q)).slice(0, 14);
+    let hits = siteSearchItems().filter(it => it.hay.includes(ql));
+    const exact = SITE_PAGES.find(([page, , label]) => label.toLowerCase() === ql || page.replace(".html", "") === ql);
+    if(exact) hits = [...hits.filter(h => h.page === exact[0]), ...hits.filter(h => h.page !== exact[0])];
+    hits = hits.slice(0, 14);
     results.innerHTML = hits.length ? hits.map(it =>
-      `<a class="search-hit" href="${it.page}"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></a>`).join("")
-      : `<p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">nothing found for “${esc(q)}” — try another word ♡</p>`;
+      `<a class="search-hit" href="${it.page}"><b>${hlSearch(it.title, ql)}</b><span>${hlSearch(it.sub, ql)}</span></a>`).join("")
+      : `<p class="hand" style="font-size:21px;text-align:center;color:var(--ink-soft);padding:14px">nothing found for “${esc(raw)}” — try another word ♡</p>`;
   };
   const open = () => {
     searchLastFocus = document.activeElement;
@@ -1782,6 +1847,7 @@ function initSiteSearch(){
     setTimeout(() => input.focus(), 30);
   };
   const close = () => {
+    if(!overlay.classList.contains("open")) return;
     overlay.classList.remove("open"); overlay.setAttribute("aria-hidden","true");
     document.body.style.overflow = "";
     if(searchLastFocus) searchLastFocus.focus();
@@ -1789,6 +1855,19 @@ function initSiteSearch(){
   btn.addEventListener("click", open);
   $$("[data-search-close]", overlay).forEach(el => el.addEventListener("click", close));
   input.addEventListener("input", () => renderResults(input.value));
+  input.addEventListener("keydown", e => {
+    const hits = $$(".search-hit", results);
+    if((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length){
+      e.preventDefault();
+      searchActive = (searchActive + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+      hits.forEach((h, i) => h.classList.toggle("active", i === searchActive));
+      hits[searchActive].scrollIntoView?.({ block: "nearest" });
+    } else if(e.key === "Enter"){
+      const target = hits[searchActive] || hits[0];
+      if(target){ e.preventDefault(); rememberSearch(input.value); target.click(); }
+    }
+  });
+  results.addEventListener("click", e => { if(e.target.closest(".search-hit")) rememberSearch(input.value); });
   document.addEventListener("keydown", e => {
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); overlay.classList.contains("open") ? close() : open(); }
     if(e.key === "Escape" && overlay.classList.contains("open")) close();
@@ -1803,7 +1882,7 @@ function initSiteChrome(){
   document.body.prepend(skip);
 
   const footerEdit = $(".footer-edit");
-  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.1 ♡";
+  if(footerEdit && !footerEdit.textContent.includes("v0.3")) footerEdit.textContent += " · v0.3.2 ♡";
 
   const footerLinks = $(".footer-links");
   if(footerLinks && !$("#footerShareBtn")){

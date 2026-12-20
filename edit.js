@@ -189,3 +189,30 @@ $("resetBtn").addEventListener("click", () => {
   try{ localStorage.removeItem("mimi-site-data-override-v1"); }catch(e){}
   location.reload();
 });
+
+/* import a previously exported data.js (or plain JSON) and replace everything */
+function parseImport(text){
+  text = (text || "").trim();
+  if(!text) return null;
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  const json = start >= 0 && end > start ? text.slice(start, end + 1) : text;
+  const obj = JSON.parse(json);
+  if(!obj || typeof obj !== "object" || !obj.profile || !Array.isArray(obj.cats) || !Array.isArray(obj.posts))
+    throw new Error("missing profile / cats / posts");
+  return obj;
+}
+$("importFile")?.addEventListener("change", async e => {
+  const f = e.target.files?.[0]; if(!f) return;
+  $("importData").value = await f.text();
+  say("file loaded below — now press import ♡");
+});
+$("importBtn")?.addEventListener("click", () => {
+  let obj;
+  try { obj = parseImport($("importData").value); }
+  catch(err){ say("hmm, that doesn't look like the data file ♡ (" + err.message + ")"); return; }
+  if(!obj){ say("paste something first ♡"); return; }
+  if(!confirm("Replace everything with this import? Current browser edits will be overwritten.")) return;
+  D = obj; save();
+  say("imported! ♡ reloading…");
+  setTimeout(() => location.reload(), 700);
+});

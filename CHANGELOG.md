@@ -2,6 +2,29 @@
 
 All notable changes to Her Little World. Versioning: git tags `vX.Y.Z`.
 
+## v0.3.2 — search palette, focus trap & finishing touches
+
+- **Search palette upgrades** 🔍:
+  - every page of the site is now a result too (typing "travels" or
+    "gym" jumps straight to that page, and exact page names come first)
+  - matches are highlighted inside results
+  - ↑/↓ moves through results, Enter opens the selected one
+  - recent searches (last 5) are remembered and shown as chips when
+    the box is empty
+- **Focus trap** for every modal, lightbox and the search palette: Tab
+  cycles inside the open overlay instead of escaping behind it.
+- Modal close helpers now only act when that modal is actually open (so
+  Escape can't clear the scroll lock of a different overlay).
+- **Print your recipe** 🖨: the recipe modal has a print button and a
+  dedicated print stylesheet that prints just the recipe card.
+- **Editor import/restore** 📥: paste an exported `data.js` (or plain
+  JSON) or pick the file, and replace everything in one go — with
+  validation so a bad paste can't wipe the site data.
+- **Per-page SEO meta**: every page now has its own title, description,
+  `og:title`/`og:description`/`og:site_name` and Twitter card tags
+  instead of sharing the home page's.
+- **Cute 404 page** (`404.html`) with a way back home, plus `noindex`.
+
 ## v0.3.1 — hotfix: never a blank page again
 
 - **Fixed the blank-page bug** 🔧. On days when a birthday countdown reaches 0
